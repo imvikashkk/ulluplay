@@ -4,6 +4,7 @@ import { activateSubscription } from './activateSubscription';
 import { getSabpaisaOrderStatus } from './sabpaisa';
 import { getPayuOrderStatus } from './payu';
 import { getPaytmOrderStatus } from './paytm';
+import { getBaOrderStatus } from './bagateway';
 import { gatewayOf } from './gateway';
 
 // Runs on the server, so a payment is activated even if the user closed the page or locked the phone
@@ -32,11 +33,12 @@ export async function settleOrder(
   req: NextRequest | null,
 ): Promise<SettleResult> {
   // Each order is checked with the gateway it was created on — PAYMENT_GATEWAY only picks it for new orders
-  const gwRes = await pool.query(`SELECT gateway_response->>'gateway' AS gateway FROM payments WHERE txn_id = $1`, [txnId]);
+  const gwRes = await pool.query(`SELECT gateway_response->>'gateway' AS gateway, cf_order_id FROM payments WHERE txn_id = $1`, [txnId]);
   const gateway = gatewayOf(gwRes.rows[0]?.gateway);
   const check =
     gateway === 'payu' ? await getPayuOrderStatus(txnId)
     : gateway === 'paytm' ? await getPaytmOrderStatus(txnId)
+    : gateway === 'ba' ? await getBaOrderStatus(txnId, gwRes.rows[0]?.cf_order_id ?? null)
     : await getSabpaisaOrderStatus(txnId);
   if (!check) return { state: 'pending' };
 

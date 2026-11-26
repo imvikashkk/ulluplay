@@ -27,6 +27,7 @@ const GATEWAY_REQUIRED: Record<Gateway, string[]> = {
   sabpaisa: ['SABPAISA_CLIENT_CODE', 'SABPAISA_API_KEY', 'SABPAISA_SECRET_KEY'],
   payu: ['PAYU_KEY', 'PAYU_SALT'],
   paytm: ['PAYTM_MID', 'PAYTM_MERCHANT_KEY'],
+  ba: ['BA_GATEWAY_URL', 'BA_SITE_ID', 'BA_SECRET'],
 };
 
 // Returns problems with the current config — production refuses to boot on any of them

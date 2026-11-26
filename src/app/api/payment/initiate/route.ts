@@ -5,6 +5,7 @@ import { verifyUserToken } from '@/lib/userAuth';
 import { createSabpaisaOrder } from '@/lib/sabpaisa';
 import { createPayuOrder } from '@/lib/payu';
 import { createPaytmOrder } from '@/lib/paytm';
+import { createBaOrder } from '@/lib/bagateway';
 import { activeGateway } from '@/lib/gateway';
 import { APP_ENV } from '@/lib/appEnv';
 
@@ -92,6 +93,7 @@ export async function POST(req: NextRequest) {
     const order =
       gateway === 'payu' ? await createPayuOrder(Number(plan.price), customer)
       : gateway === 'paytm' ? await createPaytmOrder(Number(plan.price), customer)
+      : gateway === 'ba' ? await createBaOrder(Number(plan.price), customer)
       : await createSabpaisaOrder(Number(plan.price), customer);
 
     if ('error' in order) {
@@ -131,7 +133,7 @@ export async function POST(req: NextRequest) {
       ],
     );
 
-    // The browser is redirected to the gateway's checkout (SabPaisa URL, or our PayU / Paytm form-post page)
+    // The browser is redirected to the gateway's checkout (SabPaisa / BA gateway URL, or our PayU / Paytm form-post page)
     return NextResponse.json({
       success: true,
       data: { txnId, amount: plan.price, redirectUrl: order.redirectUrl },
