@@ -3,7 +3,7 @@ import pool from '@/lib/db';
 import { attributionVia, mappingIdOf } from '@/lib/attribution';
 import { verifyUserToken } from '@/lib/userAuth';
 import { createSabpaisaOrder } from '@/lib/sabpaisa';
-import { createPayuOrder } from '@/lib/payu';
+import { buildPayuForm, createPayuOrder } from '@/lib/payu';
 import { createPaytmOrder } from '@/lib/paytm';
 import { createBaOrder } from '@/lib/bagateway';
 import { activeGateway } from '@/lib/gateway';
@@ -133,10 +133,23 @@ export async function POST(req: NextRequest) {
       ],
     );
 
+    // PayU: the signed form goes back to the browser, which posts it straight to PayU — no in-between
+    // "Redirecting…" page. The hash is built here, so the salt never leaves the server.
+    const payuForm =
+      gateway === 'payu'
+        ? buildPayuForm({
+            txnId,
+            amount: Number(plan.price),
+            productInfo: plan.name ? `Plan ${plan.name}` : 'Subscription',
+            userId: Number(userId),
+            mobile: user.mobile ?? '',
+          })
+        : undefined;
+
     // The browser is redirected to the gateway's checkout (SabPaisa / BA gateway URL, or our PayU / Paytm form-post page)
     return NextResponse.json({
       success: true,
-      data: { txnId, amount: plan.price, redirectUrl: order.redirectUrl },
+      data: { txnId, amount: plan.price, redirectUrl: order.redirectUrl, ...(payuForm ? { payuForm } : {}) },
     });
   } catch (err) {
     console.error('payment/initiate error:', err);
