@@ -144,3 +144,23 @@ export function verifyReturnSignature(params: URLSearchParams): boolean {
   const expected = crypto.createHmac('sha256', secretKey).update(data).digest('hex');
   return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature.toLowerCase()));
 }
+
+// Webhook signature: header `X-SabPaisa-Signature: {timestampMs}.{base64 sig}`, where
+// sig = Base64(HMAC-SHA256(webhookSecret, `${timestampMs}.${rawBody}`)). Requests older than 5 min are rejected.
+// Docs: https://devdocs.sabpaisa.in/webhooks
+const WEBHOOK_TOLERANCE_MS = 5 * 60 * 1000;
+
+export function verifyWebhookSignature(header: string | null, rawBody: string): boolean {
+  const secret = process.env.SABPAISA_WEBHOOK_SECRET || cfg().secretKey;
+  if (!header || !secret) return false;
+  const dot = header.indexOf('.');
+  if (dot <= 0) return false;
+  const ts = header.slice(0, dot);
+  const received = header.slice(dot + 1);
+  const tsNum = Number(ts);
+  if (!Number.isFinite(tsNum) || Math.abs(Date.now() - tsNum) > WEBHOOK_TOLERANCE_MS) return false;
+  const expected = crypto.createHmac('sha256', secret).update(`${ts}.${rawBody}`).digest('base64');
+  const a = Buffer.from(expected);
+  const b = Buffer.from(received);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
