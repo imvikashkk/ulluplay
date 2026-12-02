@@ -133,9 +133,9 @@ export async function POST(req: NextRequest) {
       ],
     );
 
-    // PayU: the signed form goes back to the browser, which posts it straight to PayU — no in-between
-    // "Redirecting…" page. The hash is built here, so the salt never leaves the server.
-    const payuForm =
+    // PayU: hand the signed form to the browser so it posts straight to PayU from the plans page —
+    // no intermediate "Redirecting…" page. redirectUrl (our auto-submit page) stays as the fallback.
+    const form =
       gateway === 'payu'
         ? buildPayuForm({
             txnId,
@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
     // The browser is redirected to the gateway's checkout (SabPaisa / BA gateway URL, or our PayU / Paytm form-post page)
     return NextResponse.json({
       success: true,
-      data: { txnId, amount: plan.price, redirectUrl: order.redirectUrl, ...(payuForm ? { payuForm } : {}) },
+      data: { txnId, amount: plan.price, redirectUrl: order.redirectUrl, form },
     });
   } catch (err) {
     console.error('payment/initiate error:', err);
