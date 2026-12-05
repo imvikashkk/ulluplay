@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { attributionVia, mappingIdOf } from '@/lib/attribution';
 import { generateUserToken } from '@/lib/userAuth';
-import { sendOtp } from '@/lib/meraOtp';
 import { isTestMobile, ensureTestSubscription } from '@/lib/testAccount';
 
 export async function POST(req: NextRequest) {
@@ -82,61 +81,42 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Test account — always subscribed, fixed OTP, no SMS
+    // Test account — keep its subscription active, then log in like any subscriber
     if (isTestMobile(mobile)) {
       await ensureTestSubscription();
-      return NextResponse.json({ success: true, isSubscribed: true });
     }
 
-    // Check if this mobile already has an active subscription
+    // Active subscription → log in directly (OTP step removed)
     const subCheck = await pool.query(
-      `SELECT s.id, s.end_date FROM subscriptions s
+      `SELECT u.id AS user_id, u.mobile,
+              GREATEST(EXTRACT(EPOCH FROM (s.end_date - NOW()))::int, 60) AS secs_left
+       FROM subscriptions s
        JOIN users u ON u.id = s.user_id
        WHERE u.mobile = $1 AND s.status = 'active' AND s.end_date > NOW()
+       ORDER BY s.end_date DESC
        LIMIT 1`,
       [mobile],
     );
 
     if (subCheck.rows.length > 0) {
-      // Subscribed user — must prove number ownership via OTP (verify-otp logs them in)
-      const recent = await pool.query(
-        `SELECT id FROM otps
-         WHERE mobile = $1 AND is_used = false AND expires_at > NOW()
-           AND created_at > NOW() - INTERVAL '25 seconds'
-         LIMIT 1`,
-        [mobile],
-      );
-      if (recent.rows.length > 0) {
-        // Just sent one — don't spam SMS on double-submit/back-and-forth
-        return NextResponse.json({ success: true, isSubscribed: true });
-      }
+      const { user_id: subUserId, secs_left: secsLeft } = subCheck.rows[0];
+      await pool.query(`UPDATE users SET updated_at = NOW() WHERE id = $1`, [subUserId]);
 
-      const sent = await sendOtp(mobile);
-      if (!sent.messageId) {
-        if ('rateLimited' in sent && sent.rateLimited) {
-          return NextResponse.json(
-            {
-              success: false,
-              message:
-                'Bahut zyada OTP requests ho gayi. Thodi der baad try karo.',
-            },
-            { status: 429 },
-          );
-        }
-        return NextResponse.json(
-          {
-            success: false,
-            message: 'OTP send nahi ho saka. Please try again.',
-          },
-          { status: 502 },
-        );
-      }
-      const messageId = sent.messageId;
-      await pool.query(
-        `INSERT INTO otps (mobile, message_id, expires_at) VALUES ($1, $2, NOW() + INTERVAL '10 minutes')`,
-        [mobile, messageId],
-      );
-      return NextResponse.json({ success: true, isSubscribed: true });
+      const subToken = generateUserToken(subUserId, secsLeft);
+      const subResponse = NextResponse.json({ success: true, isSubscribed: true, mobile });
+      const cookieOpts = {
+        path: '/',
+        maxAge: secsLeft,
+        sameSite: 'lax' as const,
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+      };
+      subResponse.cookies.set('mr_token', subToken, cookieOpts);
+      subResponse.cookies.set('mr_has_sub', '1', cookieOpts);
+      // Clear legacy cookies
+      subResponse.cookies.set('mr_uid', '', { path: '/', maxAge: 0 });
+      subResponse.cookies.set('mr_sub', '', { path: '/', maxAge: 0 });
+      return subResponse;
     }
 
     // Unsubscribed user — upsert user, set auth token, send to subscription page

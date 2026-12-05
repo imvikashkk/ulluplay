@@ -1,13 +1,11 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { YELLOW } from './AuthShell';
 
 // Mobile number → OTP / subscription
 export default function MobileLoginForm({ className = '', cta = 'Watch Now' }: { className?: string; cta?: string }) {
-  const router = useRouter();
   const [mobile, setMobile] = useState('');
   const [focused, setFocused] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -70,15 +68,21 @@ export default function MobileLoginForm({ className = '', cta = 'Watch Now' }: {
           adMappingId: localStorage.getItem('mr_ad_mapping_id') ?? '',
         }),
       });
-      const data = await res.json();
-      if (!data.success) {
-        setError(data.message ?? 'Something went wrong. Please try again.');
+      // A non-JSON reply (proxy/Cloudflare error page) is a server problem, not the user's internet
+      const data = await res.json().catch(() => null);
+      if (!data?.success) {
+        setError(data?.message ?? 'Something went wrong. Please try again.');
         setSubmitted(false);
         return;
       }
       if (data.isSubscribed) {
-        // Subscribed user - OTP sent, verify it to log in
-        router.push(`/auth/otp?mobile=${mobile}`);
+        // Subscribed user - logged in directly (no OTP); replace, so Back can't return to login
+        localStorage.setItem('mr_mobile', data.mobile ?? mobile);
+        const pendingPlan = localStorage.getItem('mr_pending_plan');
+        const campaign = localStorage.getItem('mr_campaign');
+        window.location.replace(
+          pendingPlan ? `/subscription${campaign ? `?c=${encodeURIComponent(campaign)}` : ''}` : '/',
+        );
       } else {
         // Unsubscribed user - go to subscription page (replace, so Back can't return to login)
         const campaign = localStorage.getItem('mr_campaign');
