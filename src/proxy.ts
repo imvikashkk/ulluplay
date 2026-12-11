@@ -4,7 +4,11 @@ import type { NextRequest } from 'next/server';
 // Meta adds these to every ad click; used as a fallback when the ad URL has no ?c=
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_id', 'utm_campaign', 'utm_content', 'utm_term'];
 
-const PUBLIC = ['/auth', '/api', '/payment', '/subscription', '/bakchod_mb', '/privacy', '/terms', '/support'];
+const PUBLIC = [
+  '/auth', '/api', '/payment', '/subscription', '/bakchod_mb', '/privacy', '/terms', '/support',
+  // Footer info pages — open to everyone, logged in or not
+  '/about', '/careers', '/press', '/help', '/devices', '/contact', '/cookies',
+];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

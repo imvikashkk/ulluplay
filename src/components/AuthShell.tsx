@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import PosterBackdrop from './PosterBackdrop';
-import { Logo } from './SiteChrome';
+import { Logo, SiteFooter } from './SiteChrome';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { CalendarDays, Crown, Film, Gem, MonitorPlay, Play, ShieldCheck, Smartphone, Sparkles, Star } from 'lucide-react';
@@ -17,7 +17,7 @@ export function Hot({ children }: { children: ReactNode }) {
 }
 
 export function BrandLogo() {
-  return <Logo size={44} adult={false} className="ka-logo" />;
+  return <Logo size={44} className="ka-logo" />;
 }
 
 // One-liners for the two scrolling strips — short, premium, high-contrast
@@ -37,7 +37,7 @@ const BOTTOM_LINES: Line[] = [
   { icon: Gem, text: 'Premium Experience' },
 ];
 
-// Infinite strip of small cards; the list is rendered twice so translateX(-50%) loops seamlessly
+// Infinite strip of small cards; the list is rendered 4× (two identical halves) so translateX(-50%) loops seamlessly and still fills wide screens
 function Marquee({ items, reverse = false }: { items: Line[]; reverse?: boolean }) {
   return (
     <div
@@ -48,7 +48,7 @@ function Marquee({ items, reverse = false }: { items: Line[]; reverse?: boolean 
       }}
     >
       <div className={`flex w-max gap-2.5 ${reverse ? 'ka-marquee-rev' : 'ka-marquee'}`}>
-        {[...items, ...items].map(({ icon: Icon, text }, i) => (
+        {[...items, ...items, ...items, ...items].map(({ icon: Icon, text }, i) => (
           <span
             key={i}
             aria-hidden={i >= items.length}
@@ -121,15 +121,14 @@ export default function AuthShell({ children }: { children: ReactNode }) {
 
       <PosterBackdrop />
 
-      {/* Scrolling strips pinned to the top and bottom edges */}
-      <div className="absolute top-3 inset-x-0 z-20">
-        <Marquee items={TOP_LINES} />
-      </div>
-      <div className="absolute bottom-3 inset-x-0 z-20">
-        <Marquee items={BOTTOM_LINES} reverse />
-      </div>
+      {/* First screen: top strip · card · bottom strip. On a tall screen the strips sit at the screen edges with the
+          card centred between them; when the card is taller than the space left, the strips move out and nothing overlaps. */}
+      <div className="relative z-10 min-h-[100dvh] flex flex-col">
+        <div className="relative z-20 pt-3">
+          <Marquee items={TOP_LINES} />
+        </div>
 
-      <div className="relative z-10 min-h-[100dvh] flex flex-col items-center justify-center px-4 py-20">
+        <div className="flex flex-1 items-center justify-center px-4 py-6">
         <div
           className="ka-rise w-full max-w-sm rounded-3xl p-6"
           style={{
@@ -157,7 +156,14 @@ export default function AuthShell({ children }: { children: ReactNode }) {
             </Link>
           </p>
         </div>
+        </div>
+
+        <div className="relative z-20 pb-3">
+          <Marquee items={BOTTOM_LINES} reverse />
+        </div>
       </div>
+
+      <SiteFooter />
     </div>
   );
 }

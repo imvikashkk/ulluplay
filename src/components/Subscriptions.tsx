@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import SupportButton from './SupportButton';
-import { HeaderAction, IconBack, SiteHeader } from './SiteChrome';
+import { HeaderAction, IconBack, SiteFooter, SiteHeader } from './SiteChrome';
 import { INK, LINE, PANEL, RED, YELLOW } from '@/lib/brand';
 import PosterBackdrop from './PosterBackdrop';
 import { Clock } from 'lucide-react';
@@ -543,6 +543,7 @@ export default function SubscriptionsPage() {
         </div>
       </div>
 
+      <SiteFooter />
     </main>
   );
 }

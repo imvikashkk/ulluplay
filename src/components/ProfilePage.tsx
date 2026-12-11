@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useLayoutEffect } from 'react';
-import { HeaderAction, IconBack, IconHelp, SiteHeader } from './SiteChrome';
+import { HeaderAction, IconBack, IconHelp, SiteFooter, SiteHeader } from './SiteChrome';
 import { INK, LINE, PANEL, RED, YELLOW } from '@/lib/brand';
 
 interface UserProfile {
@@ -320,6 +320,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
+      <SiteFooter />
     </main>
   );
 }

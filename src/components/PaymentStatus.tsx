@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { INK, LINE, PANEL, RED, YELLOW } from '@/lib/brand';
+import { SiteFooter } from './SiteChrome';
 
 // SabPaisa caps status checks per payment, and the watcher polls too — keep this light
 const POLL_MS = 4000;
@@ -94,7 +95,8 @@ export default function PaymentStatusPage() {
   const color = state === 'success' ? '#22c55e' : state === 'failed' ? RED : YELLOW;
 
   return (
-    <div className="k-body min-h-[100dvh] flex items-center justify-center p-4">
+    <div className="k-body min-h-[100dvh] flex flex-col">
+      <div className="flex min-h-[100dvh] items-center justify-center p-4">
       <div
         className="w-full max-w-sm rounded-xl px-5 py-8 text-center"
         style={{ background: PANEL, border: `1px solid ${LINE}`, borderTop: `3px solid ${color}` }}
@@ -146,6 +148,8 @@ export default function PaymentStatusPage() {
           </>
         )}
       </div>
+      </div>
+      <SiteFooter />
     </div>
   );
 }

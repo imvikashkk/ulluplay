@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { INK, LINE, RED, YELLOW } from '@/lib/brand';
 
 // Text-only wordmark: chunky yellow ULLU with a red drop shadow, then a red PLAY tag with a play triangle
-export function Logo({ size = 28, adult = true, className = '' }: { size?: number; adult?: boolean; className?: string }) {
+export function Logo({ size = 28, className = '' }: { size?: number; className?: string }) {
   return (
     <span className={`inline-flex items-center select-none leading-none ${className}`} style={{ gap: size * 0.18 }}>
       <span
@@ -29,11 +29,6 @@ export function Logo({ size = 28, adult = true, className = '' }: { size?: numbe
         </svg>
         PLAY
       </span>
-      {adult && (
-        <span className="text-[9px] font-extrabold px-1.5 py-px rounded-sm" style={{ color: INK, background: YELLOW }}>
-          18+
-        </span>
-      )}
     </span>
   );
 }
@@ -81,32 +76,119 @@ export function HeaderAction({
   );
 }
 
+const SUPPORT_EMAIL = 'support@ulluplay.com';
+
+// Same columns as the sister sites (chaskaplay, jalwaflix, mastibuzz, tadkagold)
+const FOOTER_LINKS: { heading: string; links: { label: string; href: string }[] }[] = [
+  {
+    heading: 'Ullu Play',
+    links: [
+      { label: 'About Us', href: '/about' },
+      { label: 'Careers', href: '/careers' },
+      { label: 'Press', href: '/press' },
+    ],
+  },
+  {
+    heading: 'Help',
+    links: [
+      { label: 'Help Centre', href: '/help' },
+      { label: 'Supported Devices', href: '/devices' },
+      { label: 'Contact Us', href: '/contact' },
+    ],
+  },
+  {
+    heading: 'Legal',
+    links: [
+      { label: 'Terms of Use', href: '/terms' },
+      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Cookie Preferences', href: '/cookies' },
+    ],
+  },
+];
+
+const COMPANIES = [
+  { name: 'Zenz World', domain: 'zenzworld.com' },
+  { name: 'Kaama OTT', domain: 'kaamaott.com' },
+];
+
+// Red → yellow text fill, the Ullu Play take on the sister sites' brand-text gradient
+const brandText = {
+  background: `linear-gradient(90deg, ${RED}, #ff7a18 50%, ${YELLOW})`,
+  WebkitBackgroundClip: 'text',
+  backgroundClip: 'text',
+  color: 'transparent',
+} as const;
+
 export function SiteFooter() {
   return (
-    <footer className="relative z-10 px-4 md:px-10 pt-12 pb-10" style={{ borderTop: `1px solid ${LINE}` }}>
-      <p
-        className="k-display m-0 select-none leading-none"
-        style={{
-          fontSize: 'clamp(64px, 16vw, 180px)',
-          color: 'transparent',
-          WebkitTextStroke: '1px rgba(245,239,230,.14)',
-        }}
-      >
-        ULLU
-      </p>
-      <div className="mt-6 flex flex-col-reverse md:flex-row md:items-center justify-between gap-4">
-        <p className="m-0 text-[12px] text-white/35">© 2026 Ullu Play · kaama.online · Sirf 18+ ke liye</p>
-        <nav className="flex gap-5 text-[13px]">
-          {[
-            ['Privacy', '/privacy'],
-            ['Terms', '/terms'],
-            ['Support', '/support'],
-          ].map(([t, href]) => (
-            <Link key={t} href={href} className="text-white/55 hover:text-[#FACC15] no-underline transition-colors">
-              {t}
-            </Link>
+    <footer
+      className="k-body relative z-10 mt-auto"
+      style={{ borderTop: `1px solid ${LINE}`, background: 'rgba(0,0,0,.4)' }}
+    >
+      <div className="mx-auto max-w-7xl px-5 py-14 sm:px-10">
+        <div className="grid gap-10 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          {FOOTER_LINKS.map((col) => (
+            <div key={col.heading}>
+              <p className="m-0 font-semibold text-white">{col.heading}</p>
+              <ul className="m-0 mt-4 list-none p-0 space-y-2.5">
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className="text-white/50 no-underline transition-colors hover:text-[#FACC15]">
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </nav>
+          <div>
+            <p className="m-0 font-semibold text-white">Watch on</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {['Android', 'iPhone', 'Laptop', 'Smart TV', 'Web'].map((d) => (
+                <span key={d} className="rounded-full px-3 py-1 text-xs text-white/60" style={{ border: '1px solid rgba(255,255,255,.15)' }}>
+                  {d}
+                </span>
+              ))}
+            </div>
+            <p className="m-0 mt-6 font-semibold text-white">Support</p>
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-2 inline-block text-white/50 no-underline transition-colors hover:text-[#FACC15]">
+              {SUPPORT_EMAIL}
+            </a>
+          </div>
+        </div>
+
+        {/* Brand signature */}
+        <div className="mt-16 flex flex-col items-center pt-14 text-center" style={{ borderTop: `1px solid ${LINE}` }}>
+          <Logo size={56} />
+          <p className="m-0 mt-4 text-sm text-white/45">Masti Hai To Mast Hai</p>
+
+          <div className="mt-8 flex items-center gap-4 text-[11px] font-medium uppercase tracking-[0.3em] text-white/35">
+            <span className="h-px w-10" style={{ background: 'linear-gradient(to right, transparent, rgba(255,255,255,.3))' }} />
+            A product of
+            <span className="h-px w-10" style={{ background: 'linear-gradient(to left, transparent, rgba(255,255,255,.3))' }} />
+          </div>
+          <div className="mt-3 flex items-start justify-center gap-5 sm:gap-7">
+            {COMPANIES.map((c, i) => (
+              <div key={c.domain} className="flex items-start gap-5 sm:gap-7">
+                {i > 0 && (
+                  <span className="text-2xl font-semibold leading-none" style={brandText}>
+                    &amp;
+                  </span>
+                )}
+                <a href={`https://${c.domain}`} target="_blank" rel="noopener noreferrer" className="group flex flex-col items-center no-underline">
+                  <span className="text-2xl font-semibold leading-none tracking-wide text-white transition-colors group-hover:text-[#FACC15]">
+                    {c.name}
+                  </span>
+                  <span className="mt-2 text-sm text-white/50 underline-offset-4 transition-colors group-hover:text-white/80 group-hover:underline">
+                    {c.domain}
+                  </span>
+                </a>
+              </div>
+            ))}
+          </div>
+
+          <p className="m-0 mt-10 text-xs text-white/30">© 2026 Ullu Play. All rights reserved.</p>
+        </div>
       </div>
     </footer>
   );

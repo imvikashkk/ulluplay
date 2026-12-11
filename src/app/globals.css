@@ -67,3 +67,36 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .k-rise { animation: none; }
 }
+
+/* ── Info pages (about, careers, press, help, devices, contact, cookies) — same layout as the sister sites ── */
+:root {
+  --brand-1: #ef233c;
+  --brand-2: #ff7a18;
+  --brand-3: #facc15;
+}
+.brand-text {
+  background: linear-gradient(90deg, var(--brand-1), var(--brand-2) 50%, var(--brand-3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.btn-brand {
+  background: linear-gradient(90deg, var(--brand-1), var(--brand-2));
+  color: #fff;
+  box-shadow: 0 8px 30px -8px rgb(239 35 60 / 0.6);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.btn-brand:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 40px -6px rgb(239 35 60 / 0.75);
+  transform: translateY(-1px);
+}
+.btn-brand:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.info-faq > summary { list-style: none; }
+.info-faq > summary::-webkit-details-marker { display: none; }
+.info-faq[open] .faq-icon { transform: rotate(45deg); }
+.info-legal { color: rgb(255 255 255 / 0.65); line-height: 1.75; font-size: 0.95rem; }
+.info-legal h2 { color: #fff; font-size: 1.25rem; font-weight: 700; margin-top: 2.75rem; margin-bottom: 0.75rem; }
+.info-legal p { margin-top: 0.75rem; }
+.info-legal a { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.info-legal a:hover { color: var(--brand-3); }
