@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
     ],
   },
   reactCompiler: true,
+  // geoip-lite reads its IP database from its own package folder at runtime — don't bundle it
+  serverExternalPackages: ['geoip-lite'],
 };
 
 export default nextConfig;

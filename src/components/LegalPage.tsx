@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { SiteFooter, SiteHeader } from './SiteChrome';
-import { INK, LINE, YELLOW } from '@/lib/brand';
+import { ACCENT_FILL, INK, LINE, YELLOW } from '@/lib/brand';
 
 export const SUPPORT_EMAIL = 'support@ulluplay.com';
 export const SITE_DOMAIN = 'kaama.online';
@@ -16,7 +16,7 @@ export function SiteNav() {
             ['Terms', '/terms'],
             ['Support', '/support'],
           ].map(([t, href]) => (
-            <Link key={t} href={href} className="px-2 py-1.5 text-white/60 hover:text-[#FACC15] no-underline transition-colors">
+            <Link key={t} href={href} className="px-2 py-1.5 text-white/60 hover:text-[var(--k-accent)] no-underline transition-colors">
               {t}
             </Link>
           ))}
@@ -53,7 +53,7 @@ export default function LegalPage({
 
       <article className="legal relative z-10 mx-auto max-w-3xl px-4 md:px-6 py-10 md:py-16 text-[15px] leading-7 text-white/70">
         <h1 className="k-display m-0 text-[48px] md:text-[72px] text-white">{title}</h1>
-        <p className="mt-3 mb-8 inline-block text-[11px] font-bold tracking-[.18em] uppercase px-2 py-1 rounded-sm" style={{ background: YELLOW, color: INK }}>
+        <p className="mt-3 mb-8 inline-block text-[11px] font-bold tracking-[.18em] uppercase px-2 py-1 rounded-sm" style={{ background: ACCENT_FILL, color: INK }}>
           Last updated: {updated}
         </p>
 

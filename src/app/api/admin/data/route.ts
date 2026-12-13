@@ -116,6 +116,7 @@ export async function GET(req: NextRequest) {
     const [dataRes, countRes, statsRes] = await Promise.all([
       pool.query(
         `SELECT
+           p.id         AS payment_id,
            u.id         AS user_id,
            u.mobile     AS user_number,
            p.amount     AS user_payment,
@@ -133,9 +134,12 @@ export async function GET(req: NextRequest) {
            p.meta_ad_id,
            p.meta_ad_name,
            p.attribution_via,
-           p.ad_mapping_id
+           p.ad_mapping_id,
+           p.bill_state,
+           inv.invoice_no
          FROM payments p
          JOIN users u ON u.id = p.user_id
+         LEFT JOIN invoices inv ON inv.payment_id = p.id
          LEFT JOIN pixels px ON px.slug = p.campaign_slug
          LEFT JOIN clients c ON c.id = px.client_id
          ${dataWhere}

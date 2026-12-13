@@ -5,9 +5,11 @@ import { verifyUserToken } from '@/lib/userAuth';
 import { createSabpaisaOrder } from '@/lib/sabpaisa';
 import { buildPayuForm, createPayuOrder } from '@/lib/payu';
 import { createPaytmOrder } from '@/lib/paytm';
-import { createBaOrder } from '@/lib/bagateway';
+import { createCashfreeOrder } from '@/lib/cashfree';
 import { activeGateway } from '@/lib/gateway';
 import { APP_ENV } from '@/lib/appEnv';
+import { detectLocation } from '@/lib/geo';
+import { DEFAULT_BILL_STATE } from '@/lib/indianStates';
 
 export async function POST(req: NextRequest) {
   try {
@@ -88,12 +90,19 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Place of supply for the invoice — decided here, the customer is never asked:
+    // state from the IP; Indian / unknown IP without a state → Maharashtra; IP outside India → no state
+    const geo = detectLocation(req);
+    const billState = geo.state ?? (geo.country && geo.country !== 'IN' ? null : DEFAULT_BILL_STATE);
+    const billCountry = billState ? 'IN' : geo.country;
+    const stateSource = geo.state ? 'ip' : billState ? 'default' : null;
+
     const customer = { userId: Number(userId), mobile: user.mobile ?? '' };
     const gateway = activeGateway();
     const order =
       gateway === 'payu' ? await createPayuOrder(Number(plan.price), customer)
       : gateway === 'paytm' ? await createPaytmOrder(Number(plan.price), customer)
-      : gateway === 'ba' ? await createBaOrder(Number(plan.price), customer)
+      : gateway === 'cashfree' ? await createCashfreeOrder(Number(plan.price), customer)
       : await createSabpaisaOrder(Number(plan.price), customer);
 
     if ('error' in order) {
@@ -108,8 +117,9 @@ export async function POST(req: NextRequest) {
 
     await pool.query(
       `INSERT INTO payments (user_id, plan_id, txn_id, amount, status, campaign_slug, cf_order_id, fbp, fbc, meta_campaign_id, meta_campaign_name, gateway_response, client_ip, user_agent,
-                             meta_adset_id, meta_adset_name, meta_ad_id, meta_ad_name, attribution_via, ad_mapping_id)
-       VALUES ($1,$2,$3,$4,'pending',$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+                             meta_adset_id, meta_adset_name, meta_ad_id, meta_ad_name, attribution_via, ad_mapping_id,
+                             bill_state, bill_country, state_source)
+       VALUES ($1,$2,$3,$4,'pending',$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
       [
         userId,
         planId,
@@ -130,6 +140,9 @@ export async function POST(req: NextRequest) {
         metaAdName,
         campaignSlug ? attrVia : null,
         campaignSlug ? adMappingId : null,
+        billState,
+        billCountry,
+        stateSource,
       ],
     );
 
@@ -146,7 +159,7 @@ export async function POST(req: NextRequest) {
           })
         : undefined;
 
-    // The browser is redirected to the gateway's checkout (SabPaisa / BA gateway URL, or our PayU / Paytm form-post page)
+    // The browser is redirected to the gateway's checkout (SabPaisa URL, or our PayU / Paytm form-post page / Cashfree SDK page)
     return NextResponse.json({
       success: true,
       data: { txnId, amount: plan.price, redirectUrl: order.redirectUrl, form },

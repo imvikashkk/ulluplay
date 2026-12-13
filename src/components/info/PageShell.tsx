@@ -18,7 +18,7 @@ export function PageShell({ eyebrow, title, intro, updated, children, width = 'w
     <div className="k-body k-grain relative flex min-h-screen flex-col overflow-x-hidden">
       <SiteNav />
       <section className="relative overflow-hidden border-b border-white/5">
-        <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(239,35,60,0.22),rgba(250,204,21,0.08)_45%,transparent_70%)] blur-2xl" />
+        <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--k-red)_22%,transparent),color-mix(in_srgb,var(--k-accent)_8%,transparent)_45%,transparent_70%)] blur-2xl" />
         <div className="relative mx-auto max-w-4xl px-5 pb-14 pt-16 text-center sm:px-10 sm:pt-20">
           <p className="m-0 text-xs font-semibold uppercase tracking-[0.28em] text-[var(--brand-3)]">{eyebrow}</p>
           <h1 className="m-0 mt-4 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">{title}</h1>

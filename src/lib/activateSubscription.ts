@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import pool from './db';
 import type { NextRequest } from 'next/server';
 import { generateUserToken } from './userAuth';
+import { issueInvoice } from './invoice';
 
 function sha256(value: string): string {
   return createHash('sha256').update(value.trim().toLowerCase()).digest('hex');
@@ -175,6 +176,11 @@ export async function activateSubscription(
   client.release();
 
   if (paymentId) {
+    // Invoice right away (numbered at payment time). A failure never blocks the subscription —
+    // admin can issue it later from Payments.
+    const inv = await issueInvoice(paymentId).catch((err) => ({ ok: false as const, error: String(err) }));
+    if (!inv.ok) console.error('invoice not issued:', txnId, inv.error);
+
     // Attribution used — remove from phone_attributions so next visit tracks fresh
     if (user?.mobile) {
       await pool.query(`DELETE FROM phone_attributions WHERE mobile = $1`, [user.mobile]).catch(() => {});

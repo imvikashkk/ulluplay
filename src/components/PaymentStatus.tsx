@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { INK, LINE, PANEL, RED, YELLOW } from '@/lib/brand';
+import { ACCENT_FILL, INK, LINE, PANEL, RED, YELLOW } from '@/lib/brand';
 import { SiteFooter } from './SiteChrome';
 
 // SabPaisa caps status checks per payment, and the watcher polls too — keep this light
@@ -140,7 +140,7 @@ export default function PaymentStatusPage() {
               <button
                 onClick={back}
                 className="mt-5 w-full h-12 rounded-md text-[14px] font-extrabold cursor-pointer"
-                style={{ background: YELLOW, color: INK, border: 0 }}
+                style={{ background: ACCENT_FILL, color: INK, border: 0 }}
               >
                 {state === 'failed' ? 'Dobara try karo' : 'Wapas jao'}
               </button>

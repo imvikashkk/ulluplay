@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
+import { INK, RED, YELLOW } from '@/lib/brand';
 
 // Full-screen OTT poster wall for /auth and /subscription — tilted columns of series posters drifting
 // up/down, under a dark vignette. Mostly real (non-bold) content posters repeated, with a few CSS/SVG-drawn cards mixed in.
@@ -38,7 +39,7 @@ function Motif({ art }: { art: Art }): ReactNode {
     case 'sun':
       return (
         <>
-          <circle cx="50" cy="62" r="26" fill="rgba(250,204,21,.55)" />
+          <circle cx="50" cy="62" r="26" fill={`${YELLOW}8c`} />
           {[78, 86, 94].map((y) => <line key={y} x1="0" x2="100" y1={y} y2={y} {...s} />)}
         </>
       );
@@ -55,7 +56,7 @@ function Motif({ art }: { art: Art }): ReactNode {
         <path
           d="M0 110 V70 H12 V52 H24 V76 H34 V40 H48 V64 H58 V30 H70 V58 H80 V48 H92 V72 H100 V110Z"
           fill="rgba(0,0,0,.55)"
-          stroke="rgba(250,204,21,.4)"
+          stroke={`${YELLOW}66`}
         />
       );
     case 'hills':
@@ -70,7 +71,7 @@ function Motif({ art }: { art: Art }): ReactNode {
       return (
         <>
           {[34, 26, 18, 10].map((r) => <circle key={r} cx="50" cy="50" r={r} {...s} />)}
-          <circle cx="50" cy="50" r="4" fill="rgba(250,204,21,.8)" />
+          <circle cx="50" cy="50" r="4" fill={`${YELLOW}cc`} />
         </>
       );
     case 'rays':
@@ -114,13 +115,13 @@ function PosterCard({ p }: { p: Poster }) {
       <svg viewBox="0 0 100 110" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full">
         <Motif art={p.art} />
       </svg>
-      <span className="absolute left-2 top-2 text-[13px] font-black leading-none" style={{ color: '#EF233C' }}>
+      <span className="absolute left-2 top-2 text-[13px] font-black leading-none" style={{ color: RED }}>
         U
       </span>
       {p.tag && (
         <span
           className="absolute right-0 top-2 px-1.5 py-0.5 text-[8px] font-extrabold tracking-wider"
-          style={{ background: '#EF233C', color: '#fff' }}
+          style={{ background: RED, color: '#fff' }}
         >
           {p.tag}
         </span>
@@ -141,7 +142,7 @@ const COLUMNS = 16;
 
 export default function PosterBackdrop({ dim = 0 }: { dim?: number }) {
   return (
-    <div className="fixed inset-0 overflow-hidden" aria-hidden style={{ background: '#0C0809' }}>
+    <div className="fixed inset-0 overflow-hidden" aria-hidden style={{ background: INK }}>
       <style>{`
         @keyframes kpUp   { from { transform: translateY(0); }    to { transform: translateY(-50%); } }
         @keyframes kpDown { from { transform: translateY(-50%); } to { transform: translateY(0); } }

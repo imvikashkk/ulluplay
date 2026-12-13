@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect } from 'react';
 import { HeaderAction, IconBack, IconHelp, SiteFooter, SiteHeader } from './SiteChrome';
-import { INK, LINE, PANEL, RED, YELLOW } from '@/lib/brand';
+import { ACCENT_FILL, INK, LINE, PANEL, RED, SHADOW, YELLOW } from '@/lib/brand';
 
 interface UserProfile {
   mobile: string;
@@ -15,6 +15,13 @@ interface UserProfile {
 }
 
 const CACHE_KEY = 'mr_profile';
+
+interface InvoiceItem {
+  invoice_no: string;
+  invoice_date: string;
+  total: string;
+  plan_name: string | null;
+}
 
 function formatExpiry(dateStr: string | null) {
   if (!dateStr) return null;
@@ -62,6 +69,17 @@ export default function ProfilePage() {
   const [paying, setPaying] = useState(false);
   const [fromCache, setFromCache] = useState(false);
   const [yearlyPrice, setYearlyPrice] = useState<number | null>(null);
+  // Empty unless invoices are switched on for customers (INVOICE_CUS)
+  const [invoices, setInvoices] = useState<InvoiceItem[]>([]);
+
+  useEffect(() => {
+    fetch('/api/user/invoices')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && d.enabled) setInvoices(d.data);
+      })
+      .catch(() => {});
+  }, []);
 
   // Yearly price for the upgrade card — read live so it follows plan price changes
   useEffect(() => {
@@ -184,10 +202,10 @@ export default function ProfilePage() {
           style={{
             ...anim('.06s'),
             opacity: fromCache ? 1 : 0,
-            background: hasSub ? YELLOW : PANEL,
+            background: hasSub ? ACCENT_FILL : PANEL,
             color: hasSub ? INK : '#fff',
             border: `1.5px solid ${hasSub ? YELLOW : LINE}`,
-            boxShadow: hasSub ? `6px 6px 0 ${RED}` : 'none',
+            boxShadow: hasSub ? `6px 6px 0 ${SHADOW}` : 'none',
           }}
         >
           <div className="flex items-start justify-between px-5 pt-5">
@@ -257,7 +275,7 @@ export default function ProfilePage() {
           <a
             href="/subscription?plan=year"
             className="mt-5 block rounded-lg px-4 py-3 no-underline"
-            style={{ background: 'rgba(250,204,21,.08)', border: `1.5px dashed ${YELLOW}` }}
+            style={{ background: `${YELLOW}14`, border: `1.5px dashed ${YELLOW}` }}
           >
             <p className="m-0 text-[14px] font-extrabold text-white">
               Pass khatam hone wala hai · 1 Year sirf <span style={{ color: YELLOW }}>₹{yearlyPrice}</span>
@@ -268,13 +286,43 @@ export default function ProfilePage() {
           </a>
         )}
 
+        {/* ── Invoices ── */}
+        {invoices.length > 0 && (
+          <section className="mt-8">
+            <p className="m-0 text-[10px] font-bold tracking-[.25em] uppercase text-white/45">Invoices</p>
+            <ul className="m-0 mt-3 p-0 list-none flex flex-col gap-2">
+              {invoices.map((inv) => (
+                <li key={inv.invoice_no}>
+                  <a
+                    href={`/api/user/invoice?no=${encodeURIComponent(inv.invoice_no)}`}
+                    target="_blank"
+                    rel="noopener"
+                    className="flex items-center justify-between gap-3 rounded-md px-4 py-3 no-underline"
+                    style={{ background: PANEL, border: `1px solid ${LINE}` }}
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-bold text-white truncate">{inv.plan_name ?? 'Subscription'} · ₹{Number(inv.total)}</span>
+                      <span className="block text-[11px] text-white/45">
+                        {inv.invoice_no} · {formatExpiry(inv.invoice_date)}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-[12px] font-extrabold" style={{ color: YELLOW }}>
+                      Download →
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {/* ── Actions ── */}
         <div className="mt-8 flex flex-col gap-3" style={{ ...anim('.14s'), opacity: fromCache ? 1 : 0 }}>
           <button
             onClick={handleRenew}
             disabled={paying}
             className="w-full h-12 rounded-md text-[14px] font-extrabold cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
-            style={{ background: hasSub ? 'transparent' : YELLOW, color: hasSub ? YELLOW : INK, border: `1.5px solid ${YELLOW}` }}
+            style={{ background: hasSub ? 'transparent' : ACCENT_FILL, color: hasSub ? YELLOW : INK, border: `1.5px solid ${YELLOW}` }}
           >
             {paying ? (
               <>

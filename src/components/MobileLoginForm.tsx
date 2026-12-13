@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { YELLOW } from './AuthShell';
+import { RED, YELLOW } from './AuthShell';
 
 // Mobile number → OTP / subscription
 export default function MobileLoginForm({ className = '', cta = 'Watch Now' }: { className?: string; cta?: string }) {
@@ -171,7 +171,7 @@ export default function MobileLoginForm({ className = '', cta = 'Watch Now' }: {
         // Dim until a full number is in; still tappable so an incomplete number shakes the field
         style={{
           textShadow: '0 1px 3px rgba(0,0,0,.5)',
-          background: isValid ? undefined : 'rgba(239,35,60,.35)',
+          background: isValid ? undefined : `${RED}59`,
           filter: isValid ? undefined : 'saturate(.7)',
         }}
       >

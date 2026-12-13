@@ -5,9 +5,10 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { CalendarDays, Crown, Film, Gem, MonitorPlay, Play, ShieldCheck, Smartphone, Sparkles, Star } from 'lucide-react';
 
-export const RED = '#EF233C';
-export const YELLOW = '#FACC15';
-export const INK = '#0C0809';
+import { BTN_GRADIENT, HOT_GRADIENT, INK, RED, YELLOW } from '@/lib/brand';
+
+// Re-exported so the /auth pages keep importing their colours from here
+export { INK, RED, YELLOW };
 // Plain, easy-to-read faces: Poppins for Latin, Mukta picks up Devanagari
 export const FONT = "'Poppins', 'Mukta', system-ui, sans-serif";
 
@@ -54,7 +55,7 @@ function Marquee({ items, reverse = false }: { items: Line[]; reverse?: boolean 
             aria-hidden={i >= items.length}
             className="shrink-0 inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold text-white"
             style={{
-              background: 'rgba(12,8,9,.6)',
+              background: `${INK}99`,
               border: `1px solid ${RED}66`,
               boxShadow: `0 4px 16px -6px ${RED}88`,
               backdropFilter: 'blur(6px)',
@@ -83,7 +84,7 @@ export function AuthStyles() {
       .ka-marquee { animation: kaScroll 28s linear infinite; }
       .ka-marquee-rev { animation: kaScroll 28s linear infinite reverse; }
       .ka-hot {
-        background: linear-gradient(90deg, #ff4d6d, ${YELLOW}, #ff9a3c, #ff4d6d);
+        background: ${HOT_GRADIENT};
         background-size: 200% auto;
         -webkit-background-clip: text; background-clip: text;
         -webkit-text-fill-color: transparent;
@@ -97,7 +98,7 @@ export function AuthStyles() {
       }
       .ka-logo { animation: kaLogoGlow 2.4s ease-in-out infinite; }
       .ka-btn {
-        background: linear-gradient(90deg, #d90429, ${RED}, #ff7a18, ${YELLOW}, #ff7a18, ${RED}, #d90429);
+        background: ${BTN_GRADIENT};
         background-size: 300% auto;
         animation: kaShine 4s linear infinite, kaGlow 2.4s ease-in-out infinite;
       }
@@ -132,7 +133,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
         <div
           className="ka-rise w-full max-w-sm rounded-3xl p-6"
           style={{
-            background: 'rgba(12,8,9,.38)',
+            background: `${INK}61`,
             border: `1px solid ${YELLOW}33`,
             backdropFilter: 'blur(14px) saturate(1.3)',
             WebkitBackdropFilter: 'blur(14px) saturate(1.3)',

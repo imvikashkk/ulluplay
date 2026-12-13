@@ -3,6 +3,7 @@ import { Anton, Geist, Geist_Mono, Mukta, Poppins } from 'next/font/google';
 import CampaignTracker from '@/components/CampaignTracker';
 import { isTestEnv } from '@/lib/appEnv';
 import { activeGateway, GATEWAY_LABEL } from '@/lib/gateway';
+import { CSS_VARS } from '@/lib/brand';
 import './globals.css';
 
 const geistSans = Geist({
@@ -51,6 +52,7 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${anton.variable} ${poppins.variable} ${mukta.variable} h-full antialiased`}
+      style={CSS_VARS}
     >
       <body className="min-h-full flex flex-col">
         {isTestEnv && (

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import PanelShell, { PanelAccount } from '@/components/PanelShell';
+import { INDIAN_STATES, stateName } from '@/lib/indianStates';
 
 const BLUE    = '#1C1512';
 const BLUE_LT = '#FEF6D8';
@@ -14,11 +15,14 @@ async function adminLogout() {
 }
 
 type StatusFilter = 'all' | 'success' | 'pending' | 'failed';
-type AdminTab = 'payments' | 'subscriptions' | 'marketing' | 'adMappings' | 'mediaBuyers';
+type AdminTab = 'payments' | 'subscriptions' | 'marketing' | 'adMappings' | 'mediaBuyers' | 'invoices';
 type MarketingTab = 'overview' | 'campaigns';
 
 /* ── Types ─────────────────────────────────────────────── */
 interface PaymentRow {
+  payment_id: number;
+  invoice_no: string | null;
+  bill_state: string | null;
   user_id: number;
   user_number: string;
   user_payment: number;
@@ -1627,12 +1631,270 @@ function ViaBadge({ via, mappingId }: { via: string | null; mappingId: number | 
   );
 }
 
+/* ── GST Invoice settings ──────────────────────────────── */
+type InvType = 'gst' | 'non-gst';
+type GstByKey = 'kaamaott' | 'zenzworld';
+interface InvSettings { invoiceCus: boolean; invoiceType: InvType; gstBy: GstByKey; siteCode: string }
+interface GstCompanyRow {
+  key: GstByKey; legal_name: string; trade_name: string | null; gstin: string | null; pan: string | null;
+  address: string | null; state_code: string | null; email: string | null; phone: string | null;
+  sac: string; gst_rate: number; invoice_prefix: string;
+}
+const GST_BY_NAME: Record<GstByKey, string> = { kaamaott: 'Kaama OTT', zenzworld: 'Zenz World' };
+
+function SettingRow<T extends string | boolean>({ title, hint, value, options, onSet, busy }: {
+  title: string; hint: string; value: T;
+  options: { value: T; label: string }[]; onSet: (v: T) => void; busy: boolean;
+}) {
+  return (
+    <div className="px-5 py-4 flex flex-wrap items-center gap-4" style={{ borderBottom: '1px solid #F1EDE6' }}>
+      <div className="flex-1 min-w-[220px]">
+        <p className="m-0 text-[13px] font-bold text-stone-800">{title}</p>
+        <p className="m-0 mt-0.5 text-[11px] text-stone-400">{hint}</p>
+      </div>
+      <div className="flex items-center gap-2">
+        {options.map((o) => (
+          <button key={String(o.value)} disabled={busy} onClick={() => onSet(o.value)}
+            className="px-3.5 py-1.5 rounded-[8px] text-[11px] font-bold transition-all disabled:opacity-50"
+            style={{
+              background: value === o.value ? BLUE : '#FFFFFF',
+              border: `1.5px solid ${value === o.value ? BLUE : '#E6E0D6'}`,
+              color: value === o.value ? '#FFFFFF' : '#776D62',
+            }}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CompanyForm({ company, active, onSaved }: { company: GstCompanyRow; active: boolean; onSaved: (s: InvSettings, c: GstCompanyRow[]) => void }) {
+  const toForm = (c: GstCompanyRow) => ({
+    legal_name: c.legal_name ?? '', trade_name: c.trade_name ?? '', gstin: c.gstin ?? '', pan: c.pan ?? '',
+    address: c.address ?? '', state_code: c.state_code ?? '', email: c.email ?? '', phone: c.phone ?? '',
+    sac: c.sac ?? '998433', gst_rate: String(c.gst_rate ?? 18), invoice_prefix: c.invoice_prefix ?? '',
+  });
+  const [f, setF] = useState(() => toForm(company));
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const set = (k: keyof ReturnType<typeof toForm>) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setF((p) => ({ ...p, [k]: e.target.value }));
+
+  const save = async () => {
+    setSaving(true); setMsg(null);
+    try {
+      const res = await fetch('/api/admin/invoice-settings', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ company: company.key, data: { ...f, gst_rate: Number(f.gst_rate) } }),
+      });
+      if (res.status === 401) { adminLogout(); return; }
+      const json = await res.json();
+      if (json.success) {
+        onSaved(json.settings, json.companies);
+        const fresh = (json.companies as GstCompanyRow[]).find((c) => c.key === company.key);
+        if (fresh) setF(toForm(fresh));
+        setMsg({ ok: true, text: 'Saved' });
+      } else setMsg({ ok: false, text: json.message ?? 'Save failed' });
+    } catch { setMsg({ ok: false, text: 'Save failed' }); }
+    finally { setSaving(false); }
+  };
+
+  const fields: { k: keyof ReturnType<typeof toForm>; label: string; ph?: string; mono?: boolean }[] = [
+    { k: 'legal_name', label: 'Legal name *', ph: 'GST certificate wala naam' },
+    { k: 'trade_name', label: 'Trade name', ph: 'Optional' },
+    { k: 'gstin', label: 'GSTIN', ph: '27ABCDE1234F1Z5', mono: true },
+    { k: 'pan', label: 'PAN', ph: 'ABCDE1234F', mono: true },
+    { k: 'email', label: 'Email', ph: 'billing@…' },
+    { k: 'phone', label: 'Phone', ph: '+91…' },
+    { k: 'sac', label: 'SAC code', ph: '998433', mono: true },
+    { k: 'gst_rate', label: 'GST rate %', ph: '18', mono: true },
+    { k: 'invoice_prefix', label: 'Invoice prefix (1–2)', ph: 'KO', mono: true },
+  ];
+
+  return (
+    <div className="rounded-[10px] overflow-hidden" style={card}>
+      <div className="px-5 py-3.5 flex items-center gap-2" style={{ borderBottom: '1px solid #F1EDE6', background: '#FAF8F4' }}>
+        <span className="text-[13px] font-bold text-stone-800">{GST_BY_NAME[company.key]}</span>
+        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded" style={{ background: '#FFFFFF', color: '#776D62', border: '1px solid #E6E0D6' }}>{company.key}</span>
+        {active && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded" style={{ background: BLUE_MD, color: BLUE }}>INVOICE ISSE BAN RAHA HAI</span>}
+        {!company.gstin && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded" style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }}>GSTIN MISSING</span>}
+      </div>
+      <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {fields.map((x) => (
+          <div key={x.k}>
+            <label className={labelCls}>{x.label}</label>
+            <input value={f[x.k]} onChange={set(x.k)} placeholder={x.ph} autoComplete="off"
+              className={`${inputCls}${x.mono ? ' font-mono' : ''}`} style={inputStyle} />
+          </div>
+        ))}
+        <div>
+          <label className={labelCls}>State (GSTIN wala)</label>
+          <select value={f.state_code} onChange={set('state_code')} className={inputCls} style={inputStyle}>
+            <option value="">— GSTIN se le lo —</option>
+            {INDIAN_STATES.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}
+          </select>
+        </div>
+        <div className="sm:col-span-2">
+          <label className={labelCls}>Registered address</label>
+          <textarea value={f.address} onChange={set('address')} rows={3} placeholder="Building, street, city, PIN"
+            className={inputCls} style={inputStyle} />
+        </div>
+      </div>
+      <div className="px-5 pb-5 flex items-center gap-3">
+        <button onClick={save} disabled={saving}
+          className="px-4 py-2 rounded-[10px] text-[12px] font-bold text-white disabled:opacity-60" style={{ background: BLUE }}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+        {msg && <span className="text-[12px] font-semibold" style={{ color: msg.ok ? '#15803D' : '#B91C1C' }}>{msg.text}</span>}
+      </div>
+    </div>
+  );
+}
+
+function SiteCodeRow({ value, onSave, busy }: { value: string; onSave: (v: string) => void; busy: boolean }) {
+  // Re-mounted (key) when the saved value changes, so the input always starts from it
+  const [v, setV] = useState(value);
+  const clean = v.trim().toUpperCase();
+  return (
+    <div className="px-5 py-4 flex flex-wrap items-center gap-4">
+      <div className="flex-1 min-w-[220px]">
+        <p className="m-0 text-[13px] font-bold text-stone-800">Site code (invoice number mein)</p>
+        <p className="m-0 mt-0.5 text-[11px] text-stone-400">
+          2 letters, company prefix ke baad aata hai — har site ka alag rakho taaki number kabhi na takraye.
+          Example: <span className="font-mono font-bold text-stone-600">KO/{clean || value}/26/000001</span>
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <input value={v} onChange={(e) => setV(e.target.value.toUpperCase().slice(0, 2))} maxLength={2}
+          className="w-16 px-3 py-1.5 rounded-[8px] text-[12px] font-mono font-bold text-center text-stone-800 bg-white border outline-none focus:ring-2 focus:ring-amber-200"
+          style={inputStyle} />
+        <button disabled={busy || clean === value || !/^[A-Z0-9]{2}$/.test(clean)} onClick={() => onSave(clean)}
+          className="px-3.5 py-1.5 rounded-[8px] text-[11px] font-bold text-white disabled:opacity-40" style={{ background: BLUE }}>
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function InvoicePanel() {
+  const [settings, setSettings] = useState<InvSettings | null>(null);
+  const [companies, setCompanies] = useState<GstCompanyRow[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    fetch('/api/admin/invoice-settings')
+      .then(async (r) => {
+        if (r.status === 401) { adminLogout(); return; }
+        const json = await r.json();
+        if (json.success) { setSettings(json.settings); setCompanies(json.companies); }
+        else setErr(json.message ?? 'Load failed');
+      })
+      .catch(() => setErr('Load failed — database migration chali hai?'));
+  }, []);
+
+  const setSetting = async (setting: keyof InvSettings, value: string | boolean) => {
+    setBusy(true); setErr('');
+    try {
+      const res = await fetch('/api/admin/invoice-settings', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ setting, value }),
+      });
+      if (res.status === 401) { adminLogout(); return; }
+      const json = await res.json();
+      if (json.success) { setSettings(json.settings); setCompanies(json.companies); }
+      else setErr(json.message ?? 'Update failed');
+    } catch { setErr('Update failed'); }
+    finally { setBusy(false); }
+  };
+
+  if (!settings) {
+    return err
+      ? <p className="text-[13px] text-red-600">{err}</p>
+      : <div className="h-40 rounded-[10px] animate-pulse bg-stone-100" />;
+  }
+  const active = companies.find((c) => c.key === settings.gstBy);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {settings.invoiceType === 'gst' && active && !active.gstin && (
+        <div className="rounded-[10px] px-4 py-3 text-[12px] font-semibold" style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }}>
+          {GST_BY_NAME[active.key]} ka GSTIN nahi bhara hai — jab tak nahi bharoge, GST invoice nahi banega. Neeche bharo.
+        </div>
+      )}
+      {err && <p className="m-0 text-[12px] font-semibold text-red-600">{err}</p>}
+
+      <div className="rounded-[10px] overflow-hidden" style={card}>
+        <SettingRow title="Customer ko invoice dikhe (invoice_cus)"
+          hint="Off: customer ko invoice nahi dikhega, sirf admin ko Payments mein. Invoice dono case mein banega."
+          value={settings.invoiceCus}
+          options={[{ value: true, label: 'On' }, { value: false, label: 'Off' }]}
+          onSet={(v) => setSetting('invoiceCus', v)} busy={busy} />
+        <SettingRow title="Invoice type"
+          hint="GST: tax invoice, GST alag dikhega (price ke andar). Non-GST: sirf total amount."
+          value={settings.invoiceType}
+          options={[{ value: 'gst' as InvType, label: 'GST' }, { value: 'non-gst' as InvType, label: 'Non-GST' }]}
+          onSet={(v) => setSetting('invoiceType', v)} busy={busy} />
+        <SettingRow title="Invoice kis company se (gstby)"
+          hint="Naye payments ka invoice is company ke naam aur GSTIN se banega."
+          value={settings.gstBy}
+          options={[{ value: 'kaamaott' as GstByKey, label: 'Kaama OTT' }, { value: 'zenzworld' as GstByKey, label: 'Zenz World' }]}
+          onSet={(v) => setSetting('gstBy', v)} busy={busy} />
+        <SiteCodeRow key={settings.siteCode} value={settings.siteCode} onSave={(v) => setSetting('siteCode', v)} busy={busy} />
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        {companies.map((c) => (
+          <CompanyForm key={c.key} company={c} active={c.key === settings.gstBy}
+            onSaved={(s, cs) => { setSettings(s); setCompanies(cs); }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function InvoiceCell({ row, onIssued }: { row: PaymentRow; onIssued: () => void }) {
+  const [busy, setBusy] = useState(false);
+  if (row.invoice_no) {
+    return (
+      <a href={`/api/admin/invoice?paymentId=${row.payment_id}`} target="_blank" rel="noopener"
+        className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded whitespace-nowrap no-underline"
+        style={{ background: BLUE_LT, color: BLUE, border: `1px solid ${BLUE_MD}` }}>
+        {row.invoice_no}
+      </a>
+    );
+  }
+  if (row.payment_status !== 'success') return <span className="text-[12px] text-stone-300">—</span>;
+  const issue = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/admin/invoice', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentId: row.payment_id }),
+      });
+      if (res.status === 401) { adminLogout(); return; }
+      const json = await res.json();
+      if (json.success) onIssued();
+      else alert(json.message ?? 'Invoice nahi bana');
+    } catch { alert('Invoice nahi bana'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <button onClick={issue} disabled={busy}
+      className="text-[10px] font-bold px-2 py-1 rounded-[6px] whitespace-nowrap disabled:opacity-50"
+      style={{ background: '#FFFFFF', color: '#776D62', border: '1.5px solid #E6E0D6' }}>
+      {busy ? '…' : 'Generate'}
+    </button>
+  );
+}
+
 const ADMIN_NAV: { key: AdminTab; label: string; icon: string }[] = [
             { key: 'payments',    label: 'Payments',    icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
             { key: 'subscriptions', label: 'Subscriptions', icon: 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z' },
             { key: 'marketing',   label: 'Marketing',   icon: 'M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z' },
             { key: 'adMappings',  label: 'Ad Mapping',  icon: 'M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71' },
             { key: 'mediaBuyers', label: 'Media Buyers', icon: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75' },
+            { key: 'invoices',    label: 'GST Invoice', icon: 'M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z' },
 ];
 
 const ADMIN_TITLES: Record<AdminTab, [string, string]> = {
@@ -1641,6 +1903,7 @@ const ADMIN_TITLES: Record<AdminTab, [string, string]> = {
   marketing:     ['Marketing', 'Pixels, attribution aur conversion analytics.'],
   adMappings:    ['Ad Mapping', 'Bina ?c= wale ads ko Ad / Adset / Campaign ID se sahi pixel par bhejo.'],
   mediaBuyers:   ['Media Buyers', 'Media buyers jo pixels aur campaigns chalate hain.'],
+  invoices:      ['GST Invoice', 'Invoice settings aur dono companies ki GST details.'],
 };
 
 /* ── Main Admin Dashboard ───────────────────────────────── */
@@ -1854,7 +2117,7 @@ export default function AdminDashboard() {
                 <table className="w-full text-left min-w-[900px]">
                   <thead>
                     <tr style={{ borderBottom: '1px solid #F1EDE6', background: '#FAF8F4' }}>
-                      {['SN', 'User ID', 'Mobile', 'Amount', 'Status', 'MediaBuyer', 'Campaign', 'Meta Cmp Name / ID', 'Adset Name / ID', 'Ad Name / ID', 'Date & Time'].map((h) => (
+                      {['SN', 'User ID', 'Mobile', 'Amount', 'Status', 'Invoice', 'MediaBuyer', 'Campaign', 'Meta Cmp Name / ID', 'Adset Name / ID', 'Ad Name / ID', 'Date & Time'].map((h) => (
                         <th key={h} className="px-5 py-3 text-[9px] font-bold uppercase tracking-[.16em] text-stone-400">{h}</th>
                       ))}
                     </tr>
@@ -1863,7 +2126,7 @@ export default function AdminDashboard() {
                     {loading ? (
                       Array.from({ length: 8 }).map((_, i) => (
                         <tr key={i} style={{ borderBottom: '1px solid #FAF8F4' }}>
-                          {[30, 60, 110, 55, 70, 90, 160, 140, 140, 140, 130].map((w, j) => (
+                          {[30, 60, 110, 55, 70, 110, 90, 160, 140, 140, 140, 130].map((w, j) => (
                             <td key={j} className="px-5 py-3.5">
                               <div className="h-4 rounded-lg animate-pulse bg-stone-100" style={{ width: w }} />
                             </td>
@@ -1871,7 +2134,7 @@ export default function AdminDashboard() {
                         </tr>
                       ))
                     ) : rows.length === 0 ? (
-                      <tr><td colSpan={11} className="px-5 py-10 text-center text-[13px] text-stone-400">No payments found</td></tr>
+                      <tr><td colSpan={12} className="px-5 py-10 text-center text-[13px] text-stone-400">No payments found</td></tr>
                     ) : (
                       rows.map((row, i) => (
                         <tr key={`${row.user_id}-${row.txn_id}-${i}`} style={{ borderBottom: '1px solid #FAF8F4', transition: 'background .12s' }}>
@@ -1880,6 +2143,12 @@ export default function AdminDashboard() {
                           <td className="px-5 py-3.5"><span className="text-[13px] font-semibold text-stone-800">+91 {row.user_number}</span></td>
                           <td className="px-5 py-3.5"><span className="text-[13px] font-black" style={{ color: STATUS_CFG[row.payment_status]?.color ?? '#5A5148' }}>₹{Number(row.user_payment).toLocaleString('en-IN')}</span></td>
                           <td className="px-5 py-3.5"><StatusBadge status={row.payment_status} /></td>
+                          <td className="px-5 py-3.5">
+                            <div className="flex flex-col gap-1 items-start">
+                              <InvoiceCell row={row} onIssued={() => fetchData(page, statusFilter, fromDate, toDate, allTime, mediaBuyerFilter, slugFilter, mobileFilter)} />
+                              {row.bill_state && <span className="text-[9px] text-stone-400 whitespace-nowrap">{stateName(row.bill_state)}</span>}
+                            </div>
+                          </td>
                           <td className="px-5 py-3.5">
                             {row.media_buyer_name ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold" style={{ background: BLUE_LT, color: BLUE, border: `1px solid ${BLUE_MD}` }}>
@@ -2018,6 +2287,11 @@ export default function AdminDashboard() {
         {/* ── AD MAPPING TAB ── */}
         {adminTab === 'adMappings' && (
           <AdMappingsPanel />
+        )}
+
+        {/* ── GST INVOICE TAB ── */}
+        {adminTab === 'invoices' && (
+          <InvoicePanel />
         )}
 
         {/* ── MEDIABUYER TAB ── */}

@@ -4,7 +4,7 @@ import { activateSubscription } from './activateSubscription';
 import { getSabpaisaOrderStatus } from './sabpaisa';
 import { getPayuOrderStatus } from './payu';
 import { getPaytmOrderStatus } from './paytm';
-import { getBaOrderStatus } from './bagateway';
+import { getCashfreeOrderStatus } from './cashfree';
 import { gatewayOf } from './gateway';
 
 // Runs on the server, so a payment is activated even if the user closed the page or locked the phone
@@ -38,7 +38,7 @@ export async function settleOrder(
   const check =
     gateway === 'payu' ? await getPayuOrderStatus(txnId)
     : gateway === 'paytm' ? await getPaytmOrderStatus(txnId)
-    : gateway === 'ba' ? await getBaOrderStatus(txnId, gwRes.rows[0]?.cf_order_id ?? null)
+    : gateway === 'cashfree' ? await getCashfreeOrderStatus(txnId)
     : await getSabpaisaOrderStatus(txnId);
   if (!check) return { state: 'pending' };
 

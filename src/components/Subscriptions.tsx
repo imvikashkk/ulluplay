@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import SupportButton from './SupportButton';
 import { HeaderAction, IconBack, SiteFooter, SiteHeader } from './SiteChrome';
-import { INK, LINE, PANEL, RED, YELLOW } from '@/lib/brand';
+import { ACCENT_FILL, INK, LINE, PANEL, RED, SHADOW, YELLOW } from '@/lib/brand';
 import PosterBackdrop from './PosterBackdrop';
 import { Clock } from 'lucide-react';
 
@@ -298,7 +298,7 @@ export default function SubscriptionsPage() {
     <main className="k-body k-grain relative min-h-[100dvh] overflow-x-hidden pb-28">
       <style>{`
         .k-ticket { transition: border-color .2s ease; }
-        .k-ticket:focus-visible { box-shadow: 0 0 0 3px rgba(250,204,21,.35); }
+        .k-ticket:focus-visible { box-shadow: 0 0 0 3px ${YELLOW}59; }
         @keyframes kSpin { to { transform: rotate(360deg); } }
         @keyframes kTick { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
         .k-tick { animation: kTick 1s steps(2, jump-none) infinite; }
@@ -344,7 +344,7 @@ export default function SubscriptionsPage() {
         {upgradeOffer && yearly && (
           <div
             className="k-rise mt-5 rounded-lg px-4 py-3 flex items-center gap-3"
-            style={{ background: 'rgba(250,204,21,.08)', border: `1.5px dashed ${YELLOW}` }}
+            style={{ background: `${YELLOW}14`, border: `1.5px dashed ${YELLOW}` }}
           >
             <div className="min-w-0 flex-1">
               <p className="m-0 text-[14px] font-extrabold text-white">
@@ -359,7 +359,7 @@ export default function SubscriptionsPage() {
               <button
                 onClick={() => pick(yearly.id)}
                 className="shrink-0 h-9 px-3 rounded-md text-[12px] font-extrabold cursor-pointer"
-                style={{ background: YELLOW, color: INK, border: 0 }}
+                style={{ background: ACCENT_FILL, color: INK, border: 0 }}
               >
                 Chuno
               </button>
@@ -399,7 +399,7 @@ export default function SubscriptionsPage() {
                   {/* Stub */}
                   <div
                     className="w-[96px] sm:w-[112px] shrink-0 flex flex-col items-center justify-center rounded-l-[7px] py-3"
-                    style={{ background: isSel ? YELLOW : 'rgba(245,239,230,.04)', color: isSel ? INK : '#fff' }}
+                    style={{ background: isSel ? ACCENT_FILL : 'rgba(245,239,230,.04)', color: isSel ? INK : '#fff' }}
                   >
                     {plan.duration_days >= 36500 ? (
                       <>
@@ -423,8 +423,8 @@ export default function SubscriptionsPage() {
 
                   {/* Perforation */}
                   <div className="relative w-0 shrink-0" style={{ borderLeft: `2px dashed ${isSel ? INK : LINE}` }}>
-                    <span className="absolute -top-[9px] -left-[9px] w-4 h-4 rounded-full" style={{ background: '#0c0809', border: `1.5px solid ${isSel ? YELLOW : LINE}`, clipPath: 'inset(50% 0 0 0)' }} />
-                    <span className="absolute -bottom-[9px] -left-[9px] w-4 h-4 rounded-full" style={{ background: '#0c0809', border: `1.5px solid ${isSel ? YELLOW : LINE}`, clipPath: 'inset(0 0 50% 0)' }} />
+                    <span className="absolute -top-[9px] -left-[9px] w-4 h-4 rounded-full" style={{ background: INK, border: `1.5px solid ${isSel ? YELLOW : LINE}`, clipPath: 'inset(50% 0 0 0)' }} />
+                    <span className="absolute -bottom-[9px] -left-[9px] w-4 h-4 rounded-full" style={{ background: INK, border: `1.5px solid ${isSel ? YELLOW : LINE}`, clipPath: 'inset(0 0 50% 0)' }} />
                   </div>
 
                   {/* Body */}
@@ -461,7 +461,7 @@ export default function SubscriptionsPage() {
                       className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center"
                       style={{ border: `2px solid ${isSel ? YELLOW : 'rgba(245,239,230,.25)'}` }}
                     >
-                      {isSel && <span className="w-3 h-3 rounded-full" style={{ background: YELLOW }} />}
+                      {isSel && <span className="w-3 h-3 rounded-full" style={{ background: ACCENT_FILL }} />}
                     </span>
                   </div>
 
@@ -490,7 +490,7 @@ export default function SubscriptionsPage() {
             <button
               onClick={() => pick(nextUp.id)}
               className="shrink-0 h-9 px-3 rounded-md text-[12px] font-extrabold cursor-pointer"
-              style={{ background: YELLOW, color: INK, border: 0 }}
+              style={{ background: ACCENT_FILL, color: INK, border: 0 }}
             >
               ₹{nextUp.price} lo
             </button>
@@ -528,7 +528,7 @@ export default function SubscriptionsPage() {
               onClick={handlePay}
               disabled={paying || !sel}
               className="shrink-0 h-12 px-6 rounded-md text-[14px] font-extrabold cursor-pointer disabled:opacity-60 inline-flex items-center gap-2"
-              style={{ background: YELLOW, color: INK, border: 0, boxShadow: `4px 4px 0 ${RED}` }}
+              style={{ background: ACCENT_FILL, color: INK, border: 0, boxShadow: `4px 4px 0 ${SHADOW}` }}
             >
               {paying ? (
                 <>

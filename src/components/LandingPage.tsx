@@ -6,7 +6,7 @@ import Image from 'next/image';
 import HlsPlayer from './HlsPlayer';
 import { HeaderAction, IconBack, IconHelp, IconPlay, IconUser, SiteFooter, SiteHeader } from './SiteChrome';
 import { FEATURED, MOVIES, SECTIONS, SERIES, type Title } from '@/data/content';
-import { INK, LINE, PANEL, RED, YELLOW } from '@/lib/brand';
+import { ACCENT_FILL, INK, LINE, PANEL, RED, SHADOW, YELLOW } from '@/lib/brand';
 
 /* ── DATA & HELPERS ──────────────────────────────────────────── */
 type Playing = { item: Title; ep: number };
@@ -56,7 +56,7 @@ function PlayerPage({
         <button
           onClick={onBack}
           className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-[12px] font-semibold cursor-pointer"
-          style={{ background: YELLOW, color: INK, border: 0 }}
+          style={{ background: ACCENT_FILL, color: INK, border: 0 }}
         >
           <IconBack s={14} /> Wapas
         </button>
@@ -88,7 +88,7 @@ function PlayerPage({
               onClick={() => onEpisode(i)}
               className="shrink-0 flex items-center gap-3 p-1.5 pr-4 rounded-md cursor-pointer text-left"
               style={{
-                background: i === ep ? YELLOW : PANEL,
+                background: i === ep ? ACCENT_FILL : PANEL,
                 color: i === ep ? INK : '#fff',
                 border: `1px solid ${i === ep ? YELLOW : LINE}`,
               }}
@@ -151,7 +151,7 @@ function DetailsDrawer({ item, onClose, onPlay }: { item: Title; onClose: () => 
           <button
             onClick={() => onPlay(0)}
             className="mt-6 w-full h-12 rounded-md inline-flex items-center justify-center gap-2 text-[14px] font-bold cursor-pointer"
-            style={{ background: YELLOW, color: INK, border: 0 }}
+            style={{ background: ACCENT_FILL, color: INK, border: 0 }}
           >
             <IconPlay s={15} /> {item.type === 'series' ? 'Episode 1 chalao' : 'Abhi dekho'}
           </button>
@@ -239,13 +239,13 @@ function Spotlight({ onPlay, onDetails }: { onPlay: (t: Title) => void; onDetail
           ))}
           <span
             className="absolute top-3 left-3 k-display text-[14px] px-2 py-1 rounded-sm"
-            style={{ background: YELLOW, color: INK }}
+            style={{ background: ACCENT_FILL, color: INK }}
           >
             No. {pad(idx + 1)}
           </span>
           <span
             className="absolute bottom-3 right-3 inline-flex items-center gap-2 h-10 px-4 rounded-md text-[13px] font-bold opacity-0 group-hover:opacity-100 transition-opacity"
-            style={{ background: YELLOW, color: INK }}
+            style={{ background: ACCENT_FILL, color: INK }}
           >
             <IconPlay s={14} /> Play
           </span>
@@ -255,7 +255,7 @@ function Spotlight({ onPlay, onDetails }: { onPlay: (t: Title) => void; onDetail
               key={`${idx}-${paused}`}
               className="block h-full"
               style={{
-                background: YELLOW,
+                background: ACCENT_FILL,
                 width: paused ? '0%' : undefined,
                 animation: paused ? 'none' : `kFill ${SPOTLIGHT_MS}ms linear forwards`,
               }}
@@ -275,7 +275,7 @@ function Spotlight({ onPlay, onDetails }: { onPlay: (t: Title) => void; onDetail
               <button
                 onClick={() => onPlay(cur)}
                 className="inline-flex items-center gap-2 h-11 px-5 rounded-md text-[14px] font-bold cursor-pointer"
-                style={{ background: YELLOW, color: INK, border: 0 }}
+                style={{ background: ACCENT_FILL, color: INK, border: 0 }}
               >
                 <IconPlay s={14} /> Abhi dekho
               </button>
@@ -344,7 +344,7 @@ function PosterCard({ item, n, onOpen }: { item: Title; n: number; onOpen: (t: T
           sizes="(max-width:640px) 50vw, (max-width:1024px) 33vw, 20vw"
           style={{ objectFit: 'cover' }}
         />
-        <span className="absolute top-0 left-0 k-display text-[15px] px-2 py-1" style={{ background: YELLOW, color: INK }}>
+        <span className="absolute top-0 left-0 k-display text-[15px] px-2 py-1" style={{ background: ACCENT_FILL, color: INK }}>
           {pad(n)}
         </span>
         {item.type === 'series' && (
@@ -355,13 +355,13 @@ function PosterCard({ item, n, onOpen }: { item: Title; n: number; onOpen: (t: T
         <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity">
           <span
             className="k-display inline-flex items-center gap-2 text-[20px] px-4 py-2 -rotate-6"
-            style={{ background: YELLOW, color: INK, boxShadow: `4px 4px 0 ${RED}` }}
+            style={{ background: ACCENT_FILL, color: INK, boxShadow: `4px 4px 0 ${SHADOW}` }}
           >
             <IconPlay s={16} /> Play
           </span>
         </span>
       </div>
-      <p className="k-display m-0 mt-2.5 text-[19px] md:text-[21px] text-white truncate group-hover:text-[#FACC15] transition-colors">
+      <p className="k-display m-0 mt-2.5 text-[19px] md:text-[21px] text-white truncate group-hover:text-[var(--k-accent)] transition-colors">
         {item.title}
       </p>
       <p className="m-0 mt-0.5 text-[11px] text-white/45 truncate">{[item.genre, item.year].filter(Boolean).join(' · ')}</p>
@@ -438,7 +438,7 @@ export default function LandingPage() {
                   onClick={() => setFilterKey(f.key)}
                   className="shrink-0 h-9 px-4 rounded-full text-[13px] font-semibold cursor-pointer transition-colors"
                   style={{
-                    background: on ? YELLOW : 'transparent',
+                    background: on ? ACCENT_FILL : 'transparent',
                     color: on ? INK : 'rgba(245,239,230,.7)',
                     border: `1px solid ${on ? YELLOW : LINE}`,
                   }}

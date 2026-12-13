@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { INK, LINE, RED, YELLOW } from '@/lib/brand';
+import { ACCENT_FILL, BRAND_STOPS, INK, LINE, LOGO_FILL, RED, RULE, SHADOW, YELLOW } from '@/lib/brand';
 
 // Text-only wordmark: chunky yellow ULLU with a red drop shadow, then a red PLAY tag with a play triangle
 export function Logo({ size = 28, className = '' }: { size?: number; className?: string }) {
@@ -8,7 +8,16 @@ export function Logo({ size = 28, className = '' }: { size?: number; className?:
     <span className={`inline-flex items-center select-none leading-none ${className}`} style={{ gap: size * 0.18 }}>
       <span
         className="k-display"
-        style={{ fontSize: size, color: YELLOW, letterSpacing: '0.03em', textShadow: `${size * 0.06}px ${size * 0.06}px 0 ${RED}` }}
+        style={{
+          fontSize: size,
+          letterSpacing: '0.03em',
+          // Fill may be a gradient, so clip it to the text; drop-shadow (not text-shadow) keeps the offset shadow outside the glyphs
+          background: LOGO_FILL,
+          WebkitBackgroundClip: 'text',
+          backgroundClip: 'text',
+          color: 'transparent',
+          filter: `drop-shadow(${size * 0.06}px ${size * 0.06}px 0 ${SHADOW})`,
+        }}
       >
         ULLU
       </span>
@@ -38,8 +47,9 @@ export function SiteHeader({ right, sticky = true }: { right?: ReactNode; sticky
   return (
     <header
       className={`${sticky ? 'sticky top-0' : 'relative'} z-40 flex items-center justify-between gap-3 px-4 md:px-10 h-14 md:h-16`}
-      style={{ background: INK, borderBottom: `1px solid ${LINE}` }}
+      style={{ background: INK }}
     >
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px" style={{ background: RULE }} />
       <Link href="/" className="no-underline" aria-label="Ullu Play home">
         <Logo />
       </Link>
@@ -63,7 +73,7 @@ export function HeaderAction({
   const cls =
     'inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-[12px] font-semibold no-underline transition-colors cursor-pointer';
   const style = solid
-    ? { background: YELLOW, color: INK, border: `1px solid ${YELLOW}` }
+    ? { background: ACCENT_FILL, color: INK, border: `1px solid ${YELLOW}` }
     : { background: 'transparent', color: 'rgba(245,239,230,.75)', border: `1px solid ${LINE}` };
   return href ? (
     <Link href={href} className={cls} style={style}>
@@ -113,7 +123,7 @@ const COMPANIES = [
 
 // Red → yellow text fill, the Ullu Play take on the sister sites' brand-text gradient
 const brandText = {
-  background: `linear-gradient(90deg, ${RED}, #ff7a18 50%, ${YELLOW})`,
+  background: `linear-gradient(90deg, ${BRAND_STOPS[0]}, ${BRAND_STOPS[1]} 50%, ${BRAND_STOPS[2]})`,
   WebkitBackgroundClip: 'text',
   backgroundClip: 'text',
   color: 'transparent',
@@ -133,7 +143,7 @@ export function SiteFooter() {
               <ul className="m-0 mt-4 list-none p-0 space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l.href}>
-                    <Link href={l.href} className="text-white/50 no-underline transition-colors hover:text-[#FACC15]">
+                    <Link href={l.href} className="text-white/50 no-underline transition-colors hover:text-[var(--k-accent)]">
                       {l.label}
                     </Link>
                   </li>
@@ -151,7 +161,7 @@ export function SiteFooter() {
               ))}
             </div>
             <p className="m-0 mt-6 font-semibold text-white">Support</p>
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-2 inline-block text-white/50 no-underline transition-colors hover:text-[#FACC15]">
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-2 inline-block text-white/50 no-underline transition-colors hover:text-[var(--k-accent)]">
               {SUPPORT_EMAIL}
             </a>
           </div>
@@ -176,7 +186,7 @@ export function SiteFooter() {
                   </span>
                 )}
                 <a href={`https://${c.domain}`} target="_blank" rel="noopener noreferrer" className="group flex flex-col items-center no-underline">
-                  <span className="text-2xl font-semibold leading-none tracking-wide text-white transition-colors group-hover:text-[#FACC15]">
+                  <span className="text-2xl font-semibold leading-none tracking-wide text-white transition-colors group-hover:text-[var(--k-accent)]">
                     {c.name}
                   </span>
                   <span className="mt-2 text-sm text-white/50 underline-offset-4 transition-colors group-hover:text-white/80 group-hover:underline">
