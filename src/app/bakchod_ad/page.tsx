@@ -1703,8 +1703,7 @@ function CompanyForm({ company, active, onSaved }: { company: GstCompanyRow; act
   };
 
   const fields: { k: keyof ReturnType<typeof toForm>; label: string; ph?: string; mono?: boolean }[] = [
-    { k: 'legal_name', label: 'Legal name *', ph: 'GST certificate wala naam' },
-    { k: 'trade_name', label: 'Trade name', ph: 'Optional' },
+    { k: 'legal_name', label: 'Sold by *', ph: 'Invoice par yahi naam chhapega, jaise Kaama OTT' },
     { k: 'gstin', label: 'GSTIN', ph: '27ABCDE1234F1Z5', mono: true },
     { k: 'pan', label: 'PAN', ph: 'ABCDE1234F', mono: true },
     { k: 'email', label: 'Email', ph: 'billing@…' },

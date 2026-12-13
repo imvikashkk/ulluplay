@@ -125,7 +125,7 @@ export async function updateCompany(key: GstBy, input: Record<string, unknown>):
   const prefix = (str('invoice_prefix', 2) ?? '').toUpperCase();
   const rate = Number(input.gst_rate ?? 18);
 
-  if (!legal_name) return 'Legal name is required';
+  if (!legal_name) return 'Sold by name is required';
   if (gstin && !GSTIN_RE.test(gstin)) return 'GSTIN format galat hai (15 characters, e.g. 27ABCDE1234F1Z5)';
   if (pan && !PAN_RE.test(pan)) return 'PAN format galat hai (e.g. ABCDE1234F)';
   if (state_code && !isStateCode(state_code)) return 'State galat hai';
@@ -352,7 +352,6 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#78716c;te
     <div>
       <h2>Sold by</h2>
       <div class="b">${esc(seller.legal_name)}</div>
-      ${seller.trade_name ? `<div>${esc(seller.trade_name)}</div>` : ''}
       ${seller.address ? `<div>${esc(seller.address).replace(/\n/g, '<br>')}</div>` : ''}
       ${sellerState ? `<div>State: ${esc(sellerState)}</div>` : ''}
       ${isGst && seller.gstin ? `<div>GSTIN: <span class="b mono">${esc(seller.gstin)}</span></div>` : ''}
