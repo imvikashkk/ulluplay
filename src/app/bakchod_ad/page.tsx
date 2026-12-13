@@ -20,10 +20,13 @@ type AdminTab = 'payments' | 'subscriptions' | 'marketing' | 'adMappings' | 'med
 type MarketingTab = 'overview' | 'campaigns';
 
 /* ── Types ─────────────────────────────────────────────── */
+const STATE_SOURCE_LABEL: Record<string, string> = { ip: 'IP', mobile: 'Mobile', default: 'Default' };
+
 interface PaymentRow {
   payment_id: number;
   invoice_no: string | null;
   bill_state: string | null;
+  state_source: string | null;
   gateway: string | null;
   user_id: number;
   user_number: string;
@@ -2152,7 +2155,11 @@ export default function AdminDashboard() {
                           <td className="px-5 py-3.5">
                             <div className="flex flex-col gap-1 items-start">
                               <InvoiceCell row={row} onIssued={() => fetchData(page, statusFilter, fromDate, toDate, allTime, mediaBuyerFilter, slugFilter, mobileFilter)} />
-                              {row.bill_state && <span className="text-[9px] text-stone-400 whitespace-nowrap">{stateName(row.bill_state)}</span>}
+                              {row.bill_state && (
+                                <span className="text-[9px] text-stone-400 whitespace-nowrap" title="State kahan se liya gaya">
+                                  {stateName(row.bill_state)}{row.state_source ? ` · ${STATE_SOURCE_LABEL[row.state_source] ?? row.state_source}` : ''}
+                                </span>
+                              )}
                             </div>
                           </td>
                           <td className="px-5 py-3.5">

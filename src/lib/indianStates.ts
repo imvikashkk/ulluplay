@@ -46,7 +46,7 @@ export const INDIAN_STATES: IndianState[] = [
 ];
 
 // Place of supply when the IP gives no Indian state (checkout never asks the customer)
-export const DEFAULT_BILL_STATE = '27'; // Maharashtra
+export const DEFAULT_BILL_STATE = '22'; // Chhattisgarh — used when neither IP nor mobile gives a state
 
 // Place of supply for a customer outside India
 export const FOREIGN_POS = { code: '96', name: 'Other Countries' };

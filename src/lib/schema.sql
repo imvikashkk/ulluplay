@@ -203,7 +203,7 @@ CREATE INDEX IF NOT EXISTS idx_payments_ad_mapping ON payments(ad_mapping_id) WH
 -- Customer location from the checkout IP (place of supply) — the customer is never asked
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS bill_state   VARCHAR(2);  -- GST state code, e.g. 27 = Maharashtra
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS bill_country VARCHAR(2);  -- ISO country from IP, e.g. IN
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS state_source VARCHAR(8);  -- ip (detected from IP) | default (no state from IP → Maharashtra)
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS state_source VARCHAR(8);  -- ip (from IP) | mobile (mobile number's telecom circle) | default (neither → Chhattisgarh)
 
 -- Invoice settings set from the admin panel: invoice_cus (on|off), invoice_type (gst|non-gst), gst_by (kaamaott|zenzworld),
 -- invoice_site_code (2 chars, e.g. UL) — defaults off / gst / kaamaott / first 2 letters of the domain until set

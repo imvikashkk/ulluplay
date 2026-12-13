@@ -9,6 +9,7 @@ import { createCashfreeOrder } from '@/lib/cashfree';
 import { activeGateway } from '@/lib/gateway';
 import { APP_ENV } from '@/lib/appEnv';
 import { detectLocation } from '@/lib/geo';
+import { stateFromMobile } from '@/lib/mobileCircle';
 import { DEFAULT_BILL_STATE } from '@/lib/indianStates';
 
 export async function POST(req: NextRequest) {
@@ -91,11 +92,14 @@ export async function POST(req: NextRequest) {
     }
 
     // Place of supply for the invoice — decided here, the customer is never asked:
-    // state from the IP; Indian / unknown IP without a state → Maharashtra; IP outside India → no state
     const geo = detectLocation(req);
-    const billState = geo.state ?? (geo.country && geo.country !== 'IN' ? null : DEFAULT_BILL_STATE);
+    // State for the invoice: IP → mobile number's home circle → Chhattisgarh.
+    // (Gateways send no customer state — SabPaisa's customerAddress is always empty — so they are not a source.) A foreign IP means no Indian state.
+    const foreign = !!geo.country && geo.country !== 'IN';
+    const mobileState = geo.state || foreign ? null : stateFromMobile(user.mobile);
+    const billState = geo.state ?? mobileState ?? (foreign ? null : DEFAULT_BILL_STATE);
     const billCountry = billState ? 'IN' : geo.country;
-    const stateSource = geo.state ? 'ip' : billState ? 'default' : null;
+    const stateSource = geo.state ? 'ip' : mobileState ? 'mobile' : billState ? 'default' : null;
 
     const customer = { userId: Number(userId), mobile: user.mobile ?? '' };
     const gateway = activeGateway();

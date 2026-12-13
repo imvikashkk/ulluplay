@@ -136,6 +136,7 @@ export async function GET(req: NextRequest) {
            p.attribution_via,
            p.ad_mapping_id,
            p.bill_state,
+           p.state_source,
            p.gateway_response->>'gateway' AS gateway,
            inv.invoice_no
          FROM payments p
