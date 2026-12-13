@@ -1,9 +1,9 @@
-// Server-only: customer's country / Indian state from their IP — for the checkout State/UT picker and the invoice's place of supply.
-// Uses geoip-lite's bundled offline database: the IP never leaves this server. City-level IP data is approximate,
-// so the checkout only pre-fills the state; the customer can change it.
+// Server-only: customer's country / Indian state for the invoice's place of supply (shown, never asked, at checkout).
+// Uses geoip-lite's bundled offline database: the IP never leaves this server.
 import type { NextRequest } from 'next/server';
 import geoip from 'geoip-lite';
-import { stateFromIso } from './indianStates';
+import { DEFAULT_BILL_STATE, stateFromIso } from './indianStates';
+import { stateFromMobile } from './mobileCircle';
 
 export function clientIp(req: NextRequest): string {
   return (
@@ -31,4 +31,25 @@ export function detectLocation(req: NextRequest): DetectedLocation {
   const country = hit?.country || (/^[A-Z]{2}$/.test(cfCountry) && cfCountry !== 'XX' ? cfCountry : null);
   const state = country === 'IN' ? stateFromIso(hit?.region) : null;
   return { country, state };
+}
+
+export interface BillLocation {
+  billState: string | null; // GST state code; null only for a foreign IP
+  billCountry: string | null;
+  stateSource: 'ip' | 'mobile' | 'default' | null;
+}
+
+// State for the invoice: IP → mobile number's home circle → Chhattisgarh. A foreign IP means no Indian state.
+// (Gateways send no customer state — SabPaisa's customerAddress is always empty — so they are not a source.)
+// Used by /api/payment/initiate (stored on the order) and /api/payment/bill-state (shown in the checkout sheet).
+export function resolveBillLocation(req: NextRequest, mobile: string | null | undefined): BillLocation {
+  const geo = detectLocation(req);
+  const foreign = !!geo.country && geo.country !== 'IN';
+  const mobileState = geo.state || foreign ? null : stateFromMobile(mobile);
+  const billState = geo.state ?? mobileState ?? (foreign ? null : DEFAULT_BILL_STATE);
+  return {
+    billState,
+    billCountry: billState ? 'IN' : geo.country,
+    stateSource: geo.state ? 'ip' : mobileState ? 'mobile' : billState ? 'default' : null,
+  };
 }

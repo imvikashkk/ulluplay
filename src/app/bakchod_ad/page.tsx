@@ -20,7 +20,7 @@ type AdminTab = 'payments' | 'subscriptions' | 'marketing' | 'adMappings' | 'med
 type MarketingTab = 'overview' | 'campaigns';
 
 /* ── Types ─────────────────────────────────────────────── */
-const STATE_SOURCE_LABEL: Record<string, string> = { ip: 'IP', mobile: 'Mobile', default: 'Default' };
+const STATE_SOURCE_LABEL: Record<string, string> = { ip: 'IP', mobile: 'Mobile', default: 'Default', user: 'Customer ne chuna' };
 
 interface PaymentRow {
   payment_id: number;

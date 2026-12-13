@@ -8,9 +8,8 @@ import { createPaytmOrder } from '@/lib/paytm';
 import { createCashfreeOrder } from '@/lib/cashfree';
 import { activeGateway } from '@/lib/gateway';
 import { APP_ENV } from '@/lib/appEnv';
-import { detectLocation } from '@/lib/geo';
-import { stateFromMobile } from '@/lib/mobileCircle';
-import { DEFAULT_BILL_STATE } from '@/lib/indianStates';
+import { resolveBillLocation } from '@/lib/geo';
+import { isStateCode } from '@/lib/indianStates';
 
 export async function POST(req: NextRequest) {
   try {
@@ -91,15 +90,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Place of supply for the invoice — decided here, the customer is never asked:
-    const geo = detectLocation(req);
-    // State for the invoice: IP → mobile number's home circle → Chhattisgarh.
-    // (Gateways send no customer state — SabPaisa's customerAddress is always empty — so they are not a source.) A foreign IP means no Indian state.
-    const foreign = !!geo.country && geo.country !== 'IN';
-    const mobileState = geo.state || foreign ? null : stateFromMobile(user.mobile);
-    const billState = geo.state ?? mobileState ?? (foreign ? null : DEFAULT_BILL_STATE);
-    const billCountry = billState ? 'IN' : geo.country;
-    const stateSource = geo.state ? 'ip' : mobileState ? 'mobile' : billState ? 'default' : null;
+    // Place of supply for the invoice: the State/UT the customer kept or picked in the checkout sheet;
+    // without one, the server's own pick (IP → mobile circle → Chhattisgarh)
+    const detected = resolveBillLocation(req, user.mobile);
+    const picked = isStateCode(body.billState) ? body.billState : null;
+    const billState = picked ?? detected.billState;
+    const billCountry = picked ? 'IN' : detected.billCountry;
+    const stateSource = picked && picked !== detected.billState ? 'user' : detected.stateSource;
 
     const customer = { userId: Number(userId), mobile: user.mobile ?? '' };
     const gateway = activeGateway();

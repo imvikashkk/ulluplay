@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import SupportButton from './SupportButton';
 import { HeaderAction, IconBack, SiteFooter, SiteHeader } from './SiteChrome';
 import { ACCENT_FILL, INK, LINE, PANEL, RED, SHADOW, YELLOW } from '@/lib/brand';
 import PosterBackdrop from './PosterBackdrop';
 import { Clock } from 'lucide-react';
+import { INDIAN_STATES } from '@/lib/indianStates';
 
 // Ticket stamp by plan length, so it survives price changes and reordering
 function badgeFor(days: number): string | null {
@@ -121,11 +122,174 @@ function MonthPerks({ month, weekly }: { month: Plan; weekly: Plan | null }) {
   );
 }
 
+// Bottom sheet opened by the Pay bar: order summary, coupon field (UI only for now) and the invoice State/UT
+// (pre-selected from the server's guess, the customer can change it).
+function CheckoutSheet({
+  plan, open, paying, error, onClose, onPay,
+}: {
+  plan: Plan; open: boolean; paying: boolean; error: string; onClose: () => void; onPay: (billState: string | null) => void;
+}) {
+  const [coupon, setCoupon] = useState('');
+  const [couponMsg, setCouponMsg] = useState('');
+  const [billState, setBillState] = useState<string | null>(null); // GST state code; null = not known / outside India
+  const [foreign, setForeign] = useState<string | null>(null);
+  const [stateLoaded, setStateLoaded] = useState(false);
+
+  // Fetched once, the first time the sheet opens — the server's own pick (IP → mobile → default)
+  useEffect(() => {
+    if (!open || stateLoaded) return;
+    let alive = true;
+    fetch('/api/payment/bill-state')
+      .then((r) => r.json())
+      .then((d) => {
+        if (!alive || !d.success) return;
+        setBillState(d.data.state ?? null);
+        if (!d.data.state && d.data.country && d.data.country !== 'IN') setForeign(d.data.country);
+      })
+      .catch(() => {})
+      .finally(() => { if (alive) setStateLoaded(true); });
+    return () => { alive = false; };
+  }, [open, stateLoaded]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !paying) onClose(); };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [open, paying, onClose]);
+
+  const saved = Math.max(0, plan.original_price - plan.price);
+  const applyCoupon = () => {
+    if (!coupon.trim()) { setCouponMsg('Coupon code daalo'); return; }
+    setCouponMsg('Ye coupon code valid nahi hai');
+  };
+
+  return (
+    <div className={`fixed inset-0 z-[60] ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
+      <div
+        onClick={() => !paying && onClose()}
+        className="absolute inset-0 transition-opacity duration-300"
+        style={{ background: 'rgba(0,0,0,.65)', opacity: open ? 1 : 0 }}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Checkout"
+        className="absolute inset-x-0 bottom-0 mx-auto max-w-xl rounded-t-2xl px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-out"
+        style={{ background: PANEL, borderTop: `1px solid ${LINE}`, transform: open ? 'translateY(0)' : 'translateY(105%)' }}
+      >
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full" style={{ background: LINE }} />
+        <div className="flex items-center justify-between">
+          <p className="m-0 text-[11px] font-bold uppercase tracking-[.2em] text-white/50">Checkout</p>
+          <button onClick={onClose} disabled={paying} aria-label="Close" className="h-8 w-8 -mr-1 rounded-full text-white/60 hover:text-white cursor-pointer text-[18px] leading-none" style={{ background: 'transparent', border: 0 }}>
+            ✕
+          </button>
+        </div>
+
+        {/* Order */}
+        <div className="mt-2 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="m-0 text-[16px] font-bold text-white">{plan.name}</p>
+            <p className="m-0 mt-0.5 text-[12px] text-white/50">{plan.description || `${plan.duration} · Full access`}</p>
+          </div>
+          <div className="text-right shrink-0">
+            <p className="m-0 text-[16px] font-extrabold text-white">₹{plan.price}</p>
+            {saved > 0 && <p className="m-0 text-[12px] text-white/40 line-through">₹{plan.original_price}</p>}
+          </div>
+        </div>
+
+        {/* Coupon (UI only) */}
+        <div className="mt-4">
+          <div className="flex gap-2">
+            <input
+              value={coupon}
+              onChange={(e) => { setCoupon(e.target.value.toUpperCase()); setCouponMsg(''); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') applyCoupon(); }}
+              placeholder="Coupon code"
+              maxLength={20}
+              autoComplete="off"
+              className="min-w-0 flex-1 h-11 rounded-md px-3 text-[14px] font-semibold tracking-wider text-white placeholder:text-white/30 placeholder:tracking-normal placeholder:font-normal outline-none"
+              style={{ background: 'rgba(255,255,255,.04)', border: `1px dashed ${LINE}` }}
+            />
+            <button
+              onClick={applyCoupon}
+              className="shrink-0 h-11 px-4 rounded-md text-[13px] font-extrabold cursor-pointer"
+              style={{ background: 'transparent', color: YELLOW, border: `1.5px solid ${YELLOW}` }}
+            >
+              Apply
+            </button>
+          </div>
+          {couponMsg && <p className="m-0 mt-1.5 text-[12px]" style={{ color: RED }}>{couponMsg}</p>}
+        </div>
+
+        {/* Bill */}
+        <div className="mt-4 pt-3 flex flex-col gap-1.5 text-[13px]" style={{ borderTop: `1px dashed ${LINE}` }}>
+          <div className="flex justify-between text-white/60"><span>Plan price</span><span>₹{plan.original_price}</span></div>
+          {saved > 0 && (
+            <div className="flex justify-between" style={{ color: YELLOW }}><span>Discount</span><span>− ₹{saved}</span></div>
+          )}
+          <div className="flex justify-between items-baseline mt-1 text-white">
+            <span className="font-bold">Total</span>
+            <span className="text-[18px] font-extrabold">₹{plan.price}</span>
+          </div>
+          <p className="m-0 text-right text-[10px] text-white/40">Incl. of all taxes</p>
+        </div>
+
+        {error && <p className="m-0 mt-2 text-[12px] text-center" style={{ color: RED }}>{error}</p>}
+
+        <button
+          onClick={() => onPay(billState)}
+          disabled={paying}
+          className="mt-3 w-full h-12 rounded-md text-[15px] font-extrabold cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
+          style={{ background: ACCENT_FILL, color: INK, border: 0, boxShadow: `4px 4px 0 ${SHADOW}` }}
+        >
+          {paying ? (
+            <>
+              <span className="w-4 h-4 rounded-full border-2" style={{ borderColor: `${INK} transparent ${INK} ${INK}`, animation: 'kSpin .8s linear infinite' }} />
+              Please wait...
+            </>
+          ) : (
+            <>Pay ₹{plan.price} →</>
+          )}
+        </button>
+
+        {/* State / UT for the invoice — pre-selected, changeable */}
+        <label className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-white/45">
+          State / UT:
+          {/* Visible label + an invisible native select on top: the picker opens natively, the text stays tight */}
+          <span className="relative inline-flex items-center gap-1 text-[12px] font-semibold text-white/80">
+            <span className="underline decoration-dotted underline-offset-2">
+              {billState ? INDIAN_STATES.find((st) => st.code === billState)?.name : !stateLoaded ? '…' : foreign ? `Outside India (${foreign})` : 'Select'}
+            </span>
+            <span aria-hidden className="text-[9px] text-white/50">▼</span>
+            <select
+              value={billState ?? ''}
+              onChange={(e) => setBillState(e.target.value || null)}
+              disabled={paying || !stateLoaded}
+              aria-label="State / UT"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-default"
+            >
+              {!stateLoaded && <option value="">…</option>}
+              {stateLoaded && !billState && <option value="">{foreign ? `Outside India (${foreign})` : 'Select'}</option>}
+              {INDIAN_STATES.map((st) => (
+                <option key={st.code} value={st.code} style={{ background: PANEL, color: '#fff' }}>{st.name}</option>
+              ))}
+            </select>
+          </span>
+        </label>
+      </div>
+    </div>
+  );
+}
+
 export default function SubscriptionsPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<number | null>(null);
   const [paying, setPaying] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [error, setError] = useState('');
   // Came from a short plan (expired or about to) — pitch the yearly pass instead
@@ -220,7 +384,9 @@ export default function SubscriptionsPage() {
     window.location.href = '/auth';
   };
 
-  const handlePay = async () => {
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
+
+  const handlePay = async (billState: string | null = null) => {
     setError('');
 
     if (!selected) {
@@ -252,6 +418,7 @@ export default function SubscriptionsPage() {
           metaAdName:       localStorage.getItem('mr_meta_ad_name')    || null,
           attrVia:          localStorage.getItem('mr_attr_via')        || null,
           adMappingId:      localStorage.getItem('mr_ad_mapping_id')   || null,
+          billState,
         }),
       });
       if (res.status === 401) {
@@ -525,7 +692,7 @@ export default function SubscriptionsPage() {
               </p>
             </div>
             <button
-              onClick={handlePay}
+              onClick={() => { setError(''); setSheetOpen(true); }}
               disabled={paying || !sel}
               className="shrink-0 h-12 px-6 rounded-md text-[14px] font-extrabold cursor-pointer disabled:opacity-60 inline-flex items-center gap-2"
               style={{ background: ACCENT_FILL, color: INK, border: 0, boxShadow: `4px 4px 0 ${SHADOW}` }}
@@ -542,6 +709,10 @@ export default function SubscriptionsPage() {
           </div>
         </div>
       </div>
+
+      {sel && (
+        <CheckoutSheet plan={sel} open={sheetOpen} paying={paying} error={error} onClose={closeSheet} onPay={handlePay} />
+      )}
 
       <SiteFooter />
     </main>
