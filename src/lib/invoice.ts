@@ -3,6 +3,7 @@
 // Same state as the seller's GSTIN → CGST + SGST, otherwise IGST.
 import pool from './db';
 import { FOREIGN_POS, isStateCode, stateName } from './indianStates';
+import { gatewayDisplayName } from './gateway';
 
 export type InvoiceType = 'gst' | 'non-gst';
 export type GstBy = 'kaamaott' | 'zenzworld';
@@ -178,7 +179,7 @@ export async function issueInvoice(paymentId: number): Promise<IssueResult> {
     await client.query('BEGIN');
     // Row lock: a webhook and the watcher activating the same payment can't both number it
     const payRes = await client.query(
-      `SELECT p.id, p.txn_id, p.gateway_txn_id, p.amount, p.status, p.updated_at, p.bill_state, p.bill_country,
+      `SELECT p.id, p.txn_id, p.gateway_txn_id, p.amount, p.status, p.updated_at, p.bill_state, p.bill_country, p.gateway_response->>'gateway' AS gateway,
               u.mobile, pl.name AS plan_name, pl.duration_days
        FROM payments p JOIN users u ON u.id = p.user_id JOIN plans pl ON pl.id = p.plan_id
        WHERE p.id = $1 FOR UPDATE OF p`,
@@ -229,7 +230,7 @@ export async function issueInvoice(paymentId: number): Promise<IssueResult> {
       seller: company,
       buyer: { mobile: pay.mobile, state: pay.bill_state, country: pay.bill_country },
       item: { site, plan: pay.plan_name, durationDays: pay.duration_days, sac: company.sac },
-      payment: { txnId: pay.txn_id, gatewayTxnId: pay.gateway_txn_id },
+      payment: { txnId: pay.txn_id, gatewayTxnId: pay.gateway_txn_id, gateway: gatewayDisplayName(pay.gateway) ?? undefined },
     };
 
     await client.query(
@@ -266,7 +267,7 @@ export interface InvoiceRow {
     seller: GstCompany;
     buyer: { mobile: string; state: string | null; country: string | null };
     item: { site: string; plan: string; durationDays: number; sac: string };
-    payment: { txnId: string; gatewayTxnId: string | null };
+    payment: { txnId: string; gatewayTxnId: string | null; gateway?: string };
   };
 }
 
@@ -380,7 +381,7 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#78716c;te
   ${isGst ? `<p class="muted" style="margin:4px 0 0">Amount is inclusive of GST. Tax payable on reverse charge: No.</p>` : ''}
 
   <div class="foot">
-    Payment ref: <span class="mono">${esc(payment.txnId)}</span>${payment.gatewayTxnId ? ` · Gateway ref: <span class="mono">${esc(payment.gatewayTxnId)}</span>` : ''}<br>
+    ${payment.gateway ? `Paid via: <b>${esc(payment.gateway)}</b> · ` : ''}Payment ref: <span class="mono">${esc(payment.txnId)}</span>${payment.gatewayTxnId ? ` · Gateway ref: <span class="mono">${esc(payment.gatewayTxnId)}</span>` : ''}<br>
     This is a computer-generated invoice and does not need a signature.
   </div>
 </div>

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import PanelShell, { PanelAccount } from '@/components/PanelShell';
 import { INDIAN_STATES, stateName } from '@/lib/indianStates';
+import { gatewayDisplayName } from '@/lib/gateway';
 
 const BLUE    = '#1C1512';
 const BLUE_LT = '#FEF6D8';
@@ -23,6 +24,7 @@ interface PaymentRow {
   payment_id: number;
   invoice_no: string | null;
   bill_state: string | null;
+  gateway: string | null;
   user_id: number;
   user_number: string;
   user_payment: number;
@@ -2142,7 +2144,12 @@ export default function AdminDashboard() {
                           <td className="px-5 py-3.5"><span className="text-[12px] font-bold text-stone-400">#{row.user_id}</span></td>
                           <td className="px-5 py-3.5"><span className="text-[13px] font-semibold text-stone-800">+91 {row.user_number}</span></td>
                           <td className="px-5 py-3.5"><span className="text-[13px] font-black" style={{ color: STATUS_CFG[row.payment_status]?.color ?? '#5A5148' }}>₹{Number(row.user_payment).toLocaleString('en-IN')}</span></td>
-                          <td className="px-5 py-3.5"><StatusBadge status={row.payment_status} /></td>
+                          <td className="px-5 py-3.5">
+                            <div className="flex flex-col gap-1 items-start">
+                              <StatusBadge status={row.payment_status} />
+                              <span className="text-[9px] font-semibold text-stone-400 whitespace-nowrap">{gatewayDisplayName(row.gateway) ?? '—'}</span>
+                            </div>
+                          </td>
                           <td className="px-5 py-3.5">
                             <div className="flex flex-col gap-1 items-start">
                               <InvoiceCell row={row} onIssued={() => fetchData(page, statusFilter, fromDate, toDate, allTime, mediaBuyerFilter, slugFilter, mobileFilter)} />

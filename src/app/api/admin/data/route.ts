@@ -136,6 +136,7 @@ export async function GET(req: NextRequest) {
            p.attribution_via,
            p.ad_mapping_id,
            p.bill_state,
+           p.gateway_response->>'gateway' AS gateway,
            inv.invoice_no
          FROM payments p
          JOIN users u ON u.id = p.user_id

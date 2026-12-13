@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Card, PageShell } from '@/components/info/PageShell';
 import { SUPPORT_EMAIL } from '@/components/LegalPage';
 import { Logo } from '@/components/SiteChrome';
+import { PRESS_COLORS } from '@/lib/brand';
 
 export const metadata: Metadata = {
   title: 'Press | Ullu Play',
@@ -17,12 +18,7 @@ const FACTS = [
   { k: 'Sign in', v: 'Mobile number + OTP' },
 ];
 
-const COLORS = [
-  { name: 'Ullu Yellow', hex: '#FACC15' },
-  { name: 'Play Red', hex: '#EF233C' },
-  { name: 'Cream', hex: '#F5EFE6' },
-  { name: 'Ink', hex: '#0C0809' },
-];
+const COLORS = PRESS_COLORS;
 
 export default function PressPage() {
   return (

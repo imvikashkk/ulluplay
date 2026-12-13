@@ -15,6 +15,14 @@ export function gatewayOf(v: unknown): Gateway {
 
 export const GATEWAY_LABEL: Record<Gateway, string> = { sabpaisa: 'SabPaisa', payu: 'PayU', paytm: 'Paytm', cashfree: 'Cashfree' };
 
+// Display name of the gateway an order was stored with (payments.gateway_response->>'gateway').
+// Unlike gatewayOf() it never guesses: retired gateways keep their own name, missing → null.
+export function gatewayDisplayName(v: unknown): string | null {
+  if (typeof v !== 'string' || !v) return null;
+  if (v === 'ba') return 'BA';
+  return (GATEWAY_LABEL as Record<string, string>)[v] ?? v;
+}
+
 // Normalised order status every gateway client returns
 export interface GatewayOrderStatus {
   paid: boolean;

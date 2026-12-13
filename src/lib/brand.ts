@@ -20,6 +20,16 @@ export const BTN_GRADIENT = `linear-gradient(90deg, #d90429, ${RED}, #ff7a18, ${
 // Info pages' brand-text gradient (left → right)
 export const BRAND_STOPS = ['#ef233c', '#ff7a18', '#facc15'] as const;
 
+// Text on the animated /auth login button (BTN_GRADIENT)
+export const BTN_TEXT = '#fff';
+// Colour swatches shown on /press
+export const PRESS_COLORS = [
+  { name: 'Ullu Yellow', hex: YELLOW },
+  { name: 'Play Red', hex: RED },
+  { name: 'Cream', hex: CREAM },
+  { name: 'Ink', hex: INK },
+];
+
 // CSS variables for places that can't take a JS value (Tailwind classes, globals.css) — set on <html>
 export const CSS_VARS = {
   '--k-ink': INK,

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { CalendarDays, Crown, Film, Gem, MonitorPlay, Play, ShieldCheck, Smartphone, Sparkles, Star } from 'lucide-react';
 
-import { BTN_GRADIENT, HOT_GRADIENT, INK, RED, YELLOW } from '@/lib/brand';
+import { BTN_GRADIENT, BTN_TEXT, HOT_GRADIENT, INK, RED, YELLOW } from '@/lib/brand';
 
 // Re-exported so the /auth pages keep importing their colours from here
 export { INK, RED, YELLOW };
@@ -100,6 +100,7 @@ export function AuthStyles() {
       .ka-btn {
         background: ${BTN_GRADIENT};
         background-size: 300% auto;
+        color: ${BTN_TEXT} !important;
         animation: kaShine 4s linear infinite, kaGlow 2.4s ease-in-out infinite;
       }
       .ka-btn:disabled { animation: none; }
