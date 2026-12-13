@@ -362,7 +362,7 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#78716c;te
     </div>
     <div>
       <h2>Billed to</h2>
-      <div class="b">Customer (unregistered)</div>
+      <div>Name: </div>
       <div>Mobile: +91 ${esc(buyer.mobile)}</div>
       ${buyer.state ? `<div>State: ${esc(stateName(buyer.state))} (${esc(buyer.state)})</div>` : buyer.country && buyer.country !== 'IN' ? `<div>Country: ${esc(buyer.country)}</div>` : ''}
     </div>
