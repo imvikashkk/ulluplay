@@ -4,7 +4,7 @@
      series[]  → { slug, title, description, genre, year, banner, poster, thumbnail, episodes[], featured? }
      episodes[] → { title, thumbnail, videoUrl }
    banner    = landscape 16:9 (hero slider)
-   poster    = portrait 9:16 (cards)
+   poster    = portrait 3:4 (cards)
    thumbnail = landscape (details / episode list)
    featured  = true → shown in the home hero slider
    sections[] → { title, subtitle, slugs[] } — the home page rows, in order; list any

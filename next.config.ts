@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'image-kaamaott.b-cdn.net',
+        hostname: 'avhp.b-cdn.net',
       },
     ],
   },

@@ -334,7 +334,7 @@ function PosterCard({ item, n, onOpen }: { item: Title; n: number; onOpen: (t: T
       style={{ background: 'transparent', border: 0, animationDelay: `${Math.min(n, 12) * 40}ms` }}
     >
       <div
-        className="relative aspect-[9/16] rounded-md overflow-hidden transition-transform duration-300 group-hover:-translate-y-1"
+        className="relative aspect-[3/4] rounded-md overflow-hidden transition-transform duration-300 group-hover:-translate-y-1"
         style={{ border: `1px solid ${LINE}`, background: PANEL }}
       >
         <Image
